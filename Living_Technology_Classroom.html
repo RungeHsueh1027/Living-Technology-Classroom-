@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>學習教室｜線上教學平台</title>
+  <!-- Tailwind CSS、Lucide Icons、JSZip 與 FileSaver.js：皆由 CDN 載入 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { background:#F8FAFC; color:#1E293B; font-family:Inter,"Noto Sans TC",system-ui,-apple-system,sans-serif; }
+    button,input,textarea { font:inherit; }
+    button:focus-visible,input:focus-visible,textarea:focus-visible { outline:3px solid #93C5FD; outline-offset:2px; }
+    .panel { background:#fff; border:1px solid #E2E8F0; border-radius:18px; box-shadow:0 4px 18px rgba(15,23,42,.045); }
+    .modal-backdrop { background:rgba(15,23,42,.42); backdrop-filter:blur(3px); }
+    .modal-card { width:min(92vw,520px); max-height:90vh; overflow:auto; }
+    .class-card { transition:transform .18s ease,box-shadow .18s ease; }
+    .class-card:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(15,23,42,.09); }
+    .drop-zone.dragover { border-color:#2563EB; background:#EFF6FF; }
+    .line-clamp-2 { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+    .toast { animation:toastIn .2s ease-out; }
+    @keyframes toastIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+    @media (max-width:640px) { .page-wrap { padding-left:1rem;padding-right:1rem; } }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div class="page-wrap mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      <button id="brandHome" class="flex items-center gap-3 text-left" aria-label="回到班級列表">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-white"><i data-lucide="graduation-cap"></i></span>
+        <span><span class="block text-lg font-bold tracking-tight text-slate-800">學習教室</span><span class="block text-xs text-slate-500">線上教學與教材管理平台</span></span>
+      </button>
+      <div class="hidden items-center gap-2 text-sm text-slate-500 sm:flex"><i data-lucide="cloud" class="h-4 w-4"></i>資料儲存於此瀏覽器</div>
+    </div>
+  </header>
+
+  <main class="page-wrap mx-auto max-w-6xl px-6 py-8 sm:py-10">
+    <section id="classView">
+      <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div><p class="mb-2 text-sm font-semibold tracking-wide text-blue-600">MY CLASSROOM</p><h1 class="text-3xl font-bold tracking-tight text-slate-900">我的教學班級</h1><p class="mt-2 text-slate-500">建立課程、整理教材，讓學習井然有序。</p></div>
+        <button id="addClassBtn" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"><i data-lucide="plus" class="h-5 w-5"></i>建立新班級</button>
+      </div>
+      <div id="classGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="emptyClasses" class="panel hidden py-16 text-center"><div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-600"><i data-lucide="book-open" class="h-7 w-7"></i></div><h3 class="font-semibold text-slate-800">目前還沒有班級</h3><p class="mt-1 text-sm text-slate-500">建立第一個班級，開始整理你的課程內容。</p></div>
+    </section>
+
+    <section id="courseView" class="hidden">
+      <div class="mb-6">
+        <button id="backBtn" class="mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-blue-700"><i data-lucide="arrow-left" class="h-4 w-4"></i>返回班級列表</button>
+        <div id="courseHero" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div id="courseColorBar" class="h-2 bg-blue-600"></div>
+          <div class="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
+            <div><p class="mb-2 text-sm font-semibold text-blue-600">CLASSROOM</p><h1 id="courseTitle" class="text-3xl font-bold text-slate-900"></h1><p id="courseSubtitle" class="mt-2 text-slate-500"></p></div>
+            <button id="editCurrentClassBtn" class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:self-center"><i data-lucide="pencil" class="h-4 w-4"></i>編輯班級資訊</button>
+          </div>
+        </div>
+      </div>
+      <div class="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 class="text-xl font-bold text-slate-900">活動單元</h2><p class="mt-1 text-sm text-slate-500">每個單元可放置說明、教材與作業檔案。</p></div><button id="addUnitBtn" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700"><i data-lucide="plus" class="h-5 w-5"></i>新增活動單元</button></div>
+      <div id="unitList" class="space-y-5"></div>
+      <div id="emptyUnits" class="panel hidden py-14 text-center"><div class="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-slate-100 text-slate-500"><i data-lucide="notebook-pen" class="h-6 w-6"></i></div><h3 class="font-semibold">尚未建立活動單元</h3><p class="mt-1 text-sm text-slate-500">新增單元即可開始上傳教材。</p></div>
+    </section>
+  </main>
+
+  <!-- 共用編輯視窗 -->
+  <div id="editModal" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card rounded-2xl bg-white p-6 shadow-2xl sm:p-7">
+      <div class="mb-5 flex items-start justify-between"><div><h2 id="editModalTitle" class="text-xl font-bold text-slate-900">建立班級</h2><p id="editModalHint" class="mt-1 text-sm text-slate-500">填寫以下資訊即可建立。</p></div><button class="close-modal rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="關閉"><i data-lucide="x"></i></button></div>
+      <form id="editForm" class="space-y-4">
+        <div><label for="nameInput" class="mb-1.5 block text-sm font-semibold text-slate-700">名稱 <span class="text-red-500">*</span></label><input id="nameInput" required maxlength="80" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="例如：九年級生活科技"></div>
+        <div id="subtitleField"><label for="subtitleInput" class="mb-1.5 block text-sm font-semibold text-slate-700">課程代碼／副標題</label><input id="subtitleInput" maxlength="120" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="例如：科技領域・A班"></div>
+        <div id="descriptionField" class="hidden"><label for="descriptionInput" class="mb-1.5 block text-sm font-semibold text-slate-700">單元內容說明</label><textarea id="descriptionInput" rows="5" maxlength="3000" class="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="輸入單元目標、課程說明或作業指引，可使用多行文字。"></textarea></div>
+        <div id="colorField"><label class="mb-2 block text-sm font-semibold text-slate-700">卡片代表色</label><div id="colorChoices" class="flex flex-wrap gap-3"></div></div>
+        <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end"><button type="button" class="close-modal min-h-11 rounded-xl border border-slate-200 px-5 py-2.5 font-semibold text-slate-600 hover:bg-slate-50">取消</button><button type="submit" class="min-h-11 rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">儲存</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自訂密碼驗證視窗：所有修改與刪除操作均由此進入 -->
+  <div id="passwordModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+    <div class="modal-card max-w-sm rounded-2xl bg-white p-6 shadow-2xl sm:p-7">
+      <div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-600"><i data-lucide="shield-check" class="h-7 w-7"></i></div>
+      <div class="text-center"><h2 id="passwordTitle" class="text-xl font-bold text-slate-900">安全驗證</h2><p class="mt-1 text-sm text-slate-500">請輸入管理密碼，以繼續這項操作。</p></div>
+      <form id="passwordForm" class="mt-6 space-y-3">
+        <input id="passwordInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" required class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg tracking-[.35em] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="請輸入密碼">
+        <p id="passwordError" class="hidden text-center text-sm font-medium text-red-600" role="alert">密碼錯誤，請重新輸入！</p>
+        <div class="flex gap-2 pt-2"><button type="button" id="cancelPasswordBtn" class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50">取消</button><button type="submit" class="min-h-11 flex-1 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700">確認</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastArea" class="fixed bottom-5 right-5 z-[60] flex max-w-[calc(100vw-2.5rem)] flex-col gap-2" aria-live="polite"></div>
+
+  <script>
+    // ==================== 基本設定與資料結構 ====================
+    const ADMIN_PASSWORD = '0928';
+    const MAX_FILE_SIZE = 2 * 1024 * 1024; // 單一檔案上限：2 MiB
+    const PALETTE = [
+      {name:'知性藍',value:'#2563EB'},{name:'青綠',value:'#0D9488'},
+      {name:'紫羅蘭',value:'#7C3AED'},{name:'暖橘',value:'#EA580C'},
+      {name:'玫瑰紅',value:'#E11D48'},{name:'石墨灰',value:'#475569'}
+    ];
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+    let classes = [];
+    let currentClassId = null;
+    let editContext = null;
+    let pendingProtectedAction = null;
+    let selectedColor = PALETTE[0].value;
+    let db;
+
+    // 使用 IndexedDB 儲存檔案 Blob，避免 localStorage 容量不足；課程資料亦存於 IndexedDB。
+    function openDatabase() {
+      return new Promise((resolve,reject) => {
+        const request = indexedDB.open('LearningClassroomDB',1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains('app')) database.createObjectStore('app');
+          if (!database.objectStoreNames.contains('files')) database.createObjectStore('files',{keyPath:'id'});
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    function storeRequest(store, mode, action) {
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(store,mode), req = action(tx.objectStore(store));
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    const saveState = () => storeRequest('app','readwrite',s=>s.put(classes,'classes'));
+    const getState = () => storeRequest('app','readonly',s=>s.get('classes'));
+    const saveBlob = record => storeRequest('files','readwrite',s=>s.put(record));
+    const getBlob = id => storeRequest('files','readonly',s=>s.get(id));
+    const removeBlob = id => storeRequest('files','readwrite',s=>s.delete(id));
+    const getAllBlobs = () => storeRequest('files','readonly',s=>s.getAll());
+
+    function uid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+    function escapeHTML(value='') {
+      return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function formatSize(bytes) {
+      if (bytes < 1024*1024) return `${(bytes/1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+      return `${(bytes/1024/1024).toFixed(2)} MB`;
+    }
+    function toast(message,type='success',duration=3600) {
+      const el=document.createElement('div');
+      el.className=`toast flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${type==='error'?'bg-red-600':'bg-slate-800'}`;
+      el.innerHTML=`<i data-lucide="${type==='error'?'alert-circle':'check-circle'}" class="h-4 w-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
+      $('#toastArea').append(el); lucide.createIcons();
+      setTimeout(()=>el.remove(),duration);
+    }
+    function refreshIcons(){ if(window.lucide) lucide.createIcons(); }
+
+    // ==================== Modal 與密碼保護流程 ====================
+    function showModal(id){ const el=$(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function hideModal(id){ const el=$(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+    function requestPassword(action) {
+      pendingProtectedAction=action;
+      $('#passwordInput').value='';
+      $('#passwordError').classList.add('hidden');
+      showModal('#passwordModal');
+      setTimeout(()=>$('#passwordInput').focus(),80);
+    }
+    function closePasswordModal(){ hideModal('#passwordModal'); pendingProtectedAction=null; }
+    $('#passwordForm').addEventListener('submit', async e=>{
+      e.preventDefault();
+      if ($('#passwordInput').value !== ADMIN_PASSWORD) {
+        $('#passwordError').classList.remove('hidden');
+        $('#passwordInput').value='';
+        $('#passwordInput').focus();
+        return;
+      }
+      const action=pendingProtectedAction;
+      closePasswordModal();
+      if (action) {
+        try { await action(); }
+        catch(err) { console.error(err); toast('操作失敗，請稍後再試。','error'); }
+      }
+    });
+    $('#cancelPasswordBtn').addEventListener('click',closePasswordModal);
+    $$('.close-modal').forEach(btn=>btn.addEventListener('click',()=>hideModal('#editModal')));
+    $('#passwordModal').addEventListener('click',e=>{if(e.target===$('#passwordModal')) closePasswordModal();});
+    $('#editModal').addEventListener('click',e=>{if(e.target===$('#editModal')) hideModal('#editModal');});
+
+    // ==================== 編輯視窗（新增免密碼；修改由受保護流程呼叫） ====================
+    function openEditor(context) {
+      editContext=context;
+      const isUnit=context.type==='unit', isEdit=!!context.id;
+      $('#editModalTitle').textContent=isEdit?(isUnit?'編輯活動單元':'編輯班級資訊'):(isUnit?'新增活動單元':'建立新班級');
+      $('#editModalHint').textContent=isEdit?'修改完成後請按儲存。':'填寫以下資訊即可建立。';
+      $('#nameInput').value=context.data?.name || context.data?.title || '';
+      $('#subtitleInput').value=context.data?.subtitle || '';
+      $('#descriptionInput').value=context.data?.description || '';
+      $('#subtitleField').classList.toggle('hidden',isUnit);
+      $('#descriptionField').classList.toggle('hidden',!isUnit);
+      $('#colorField').classList.toggle('hidden',isUnit);
+      selectedColor=context.data?.color || PALETTE[0].value;
+      renderColorChoices();
+      showModal('#editModal');
+      setTimeout(()=>$('#nameInput').focus(),80);
+    }
+    function renderColorChoices() {
+      $('#colorChoices').innerHTML=PALETTE.map(c=>`<button type="button" data-color="${c.value}" aria-label="${c.name}" title="${c.name}" class="h-9 w-9 rounded-full border-4 ${selectedColor===c.value?'border-slate-800':'border-white'} shadow ring-1 ring-slate-200" style="background:${c.value}"></button>`).join('');
+      $$('[data-color]').forEach(btn=>btn.addEventListener('click',()=>{selectedColor=btn.dataset.color;renderColorChoices();}));
+    }
+    $('#editForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const name=$('#nameInput').value.trim();
+      if(!name){toast('請輸入名稱。','error');return;}
+      if(editContext.type==='class'){
+        if(editContext.id){
+          const item=classes.find(c=>c.id===editContext.id); if(!item)return;
+          item.name=name; item.subtitle=$('#subtitleInput').value.trim(); item.color=selectedColor;
+        } else {
+          classes.push({id:uid(),name,subtitle:$('#subtitleInput').value.trim(),color:selectedColor,units:[]});
+        }
+      } else {
+        const course=classes.find(c=>c.id===editContext.classId); if(!course)return;
+        if(editContext.id){
+          const unit=course.units.find(u=>u.id===editContext.id); if(!unit)return;
+          // 僅更新標題與說明，保留原本 files 陣列，不會遺失已上傳檔案。
+          unit.title=name; unit.description=$('#descriptionInput').value;
+        } else {
+          course.units.push({id:uid(),title:name,description:$('#descriptionInput').value,files:[]});
+        }
+      }
+      await saveState(); hideModal('#editModal'); render();
+      toast(editContext.id?'內容已更新。':'已成功新增。');
+    });
+
+    // ==================== 班級列表與班級內頁 ====================
+    function render() {
+      const course=classes.find(c=>c.id===currentClassId);
+      $('#classView').classList.toggle('hidden',!!course);
+      $('#courseView').classList.toggle('hidden',!course);
+      if(course) renderCourse(course); else renderClasses();
+      refreshIcons();
+    }
+    function renderClasses() {
+      $('#classGrid').innerHTML=classes.map(c=>`
+        <article class="class-card panel relative cursor-pointer overflow-hidden" data-open-class="${c.id}" tabindex="0" role="button" aria-label="進入${escapeHTML(c.name)}">
+          <div class="h-2" style="background:${c.color}"></div>
+          <div class="p-5">
+            <div class="mb-5 flex items-start justify-between gap-3">
+              <div class="grid h-12 w-12 place-items-center rounded-xl" style="background:${c.color}18;color:${c.color}"><i data-lucide="book-open" class="h-6 w-6"></i></div>
+              <div class="flex gap-1">
+                <button data-edit-class="${c.id}" class="grid h-10 w-10 place-items-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-700" aria-label="編輯班級"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+                <button data-delete-class="${c.id}" class="grid h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="刪除班級"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+              </div>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">${escapeHTML(c.name)}</h3>
+            <p class="mt-1 min-h-5 text-sm text-slate-500">${escapeHTML(c.subtitle||'尚未設定課程副標題')}</p>
+            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm text-slate-500"><span>${c.units.length} 個活動單元</span><span class="inline-flex items-center gap-1 font-semibold text-blue-600">進入班級 <i data-lucide="arrow-right" class="h-4 w-4"></i></span></div>
+          </div>
+        </article>`).join('');
+      $('#emptyClasses').classList.toggle('hidden',classes.length!==0);
+      $$('[data-open-class]').forEach(card=>{
+        const open=()=>{currentClassId=card.dataset.openClass;render();window.scrollTo({top:0,behavior:'smooth'});};
+        card.addEventListener('click',open);
+        card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+      });
+      $$('[data-edit-class]').forEach(btn=>btn.addEventListener('click',e=>{
+        e.stopPropagation(); const id=btn.dataset.editClass;
+        requestPassword(()=>{const c=classes.find(x=>x.id===id);if(c)openEditor({type:'class',id,data:{...c}});});
+      }));
+      $$('[data-delete-class]').forEach(btn=>btn.addEventListener('click',e=>{
+        e.stopPropagation(); const id=btn.dataset.deleteClass;
+        requestPassword(async()=>{
+          const c=classes.find(x=>x.id===id);if(!c)return;
+          if(!confirm(`確定要刪除「${c.name}」及其所有活動單元與檔案嗎？此動作無法復原。`))return;
+          for(const u of c.units) for(const f of u.files) await removeBlob(f.id);
+          classes=classes.filter(x=>x.id!==id);await saveState();render();toast('班級及其內容已刪除。');
+        });
+      }));
+    }
+    function renderCourse(course) {
+      $('#courseTitle').textContent=course.name;
+      $('#courseSubtitle').textContent=course.subtitle||'課程副標題尚未設定';
+      $('#courseColorBar').style.background=course.color;
+      $('#unitList').innerHTML=course.units.map((u,index)=>`
+        <article class="panel overflow-hidden">
+          <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-start sm:p-6">
+            <div class="flex min-w-0 gap-3"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 font-bold text-blue-700">${index+1}</span><div class="min-w-0"><h3 class="break-words text-lg font-bold text-slate-900">${escapeHTML(u.title)}</h3><p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">${escapeHTML(u.description||'尚未新增單元說明')}</p></div></div>
+            <div class="flex shrink-0 gap-1 self-end sm:self-start">
+              <button data-edit-unit="${u.id}" class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-sm font-medium text-slate-500 hover:bg-blue-50 hover:text-blue-700"><i data-lucide="pencil" class="h-4 w-4"></i><span>編輯單元</span></button>
+              <button data-delete-unit="${u.id}" class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-sm font-medium text-slate-500 hover:bg-red-50 hover:text-red-600"><i data-lucide="trash-2" class="h-4 w-4"></i><span>刪除單元</span></button>
+            </div>
+          </div>
+          <div class="p-5 sm:p-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h4 class="flex items-center gap-2 text-sm font-bold text-slate-700"><i data-lucide="paperclip" class="h-4 w-4 text-slate-400"></i>教材與附件 <span class="font-normal text-slate-400">(${u.files.length})</span></h4>
+              <button data-zip-unit="${u.id}" ${u.files.length?'':'disabled'} class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"><i data-lucide="archive" class="h-4 w-4"></i>批次打包下載 (ZIP)</button>
+            </div>
+            <div class="drop-zone rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-5 text-center transition" data-drop-zone="${u.id}">
+              <i data-lucide="cloud-upload" class="mx-auto h-7 w-7 text-slate-400"></i>
+              <p class="mt-2 text-sm font-medium text-slate-700">拖曳檔案至此，或 <label class="cursor-pointer font-semibold text-blue-600 hover:text-blue-700">選擇檔案<input data-file-input="${u.id}" type="file" accept="*/*" multiple class="sr-only"></label></p>
+              <p class="mt-1 text-xs text-slate-400">不限制檔案格式，單一檔案不得超過 2 MB</p>
+            </div>
+            <div class="mt-3 space-y-2" data-file-list="${u.id}">
+              ${u.files.map(f=>`<div class="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 px-3 py-3 sm:flex-row sm:items-center"><div class="flex min-w-0 items-center gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><i data-lucide="file" class="h-4 w-4"></i></span><div class="min-w-0"><p class="break-all text-sm font-medium text-slate-700">${escapeHTML(f.name)}</p><p class="mt-0.5 text-xs text-slate-400">${formatSize(f.size)}</p></div></div><button data-delete-file="${f.id}" data-unit-id="${u.id}" class="inline-flex min-h-9 items-center justify-center gap-1 self-end rounded-lg px-3 text-sm font-medium text-red-500 hover:bg-red-50 sm:self-auto"><i data-lucide="trash-2" class="h-4 w-4"></i>刪除檔案</button></div>`).join('')}
+            </div>
+          </div>
+        </article>`).join('');
+      $('#emptyUnits').classList.toggle('hidden',course.units.length!==0);
+      bindUnitActions(course);
+    }
+
+    // ==================== 單元操作與檔案上傳 ====================
+    function bindUnitActions(course) {
+      $$('[data-edit-unit]').forEach(btn=>btn.addEventListener('click',()=>{
+        const id=btn.dataset.editUnit;
+        requestPassword(()=>{const u=course.units.find(x=>x.id===id);if(u)openEditor({type:'unit',id,classId:course.id,data:{...u}});});
+      }));
+      $$('[data-delete-unit]').forEach(btn=>btn.addEventListener('click',()=>{
+        const id=btn.dataset.deleteUnit;
+        requestPassword(async()=>{
+          const u=course.units.find(x=>x.id===id);if(!u)return;
+          if(!confirm(`確定要刪除活動單元「${u.title}」及其所有附件嗎？`))return;
+          for(const f of u.files) await removeBlob(f.id);
+          course.units=course.units.filter(x=>x.id!==id);await saveState();render();toast('活動單元已刪除。');
+        });
+      }));
+      $$('[data-delete-file]').forEach(btn=>btn.addEventListener('click',()=>{
+        const fileId=btn.dataset.deleteFile,unitId=btn.dataset.unitId;
+        requestPassword(async()=>{
+          const u=course.units.find(x=>x.id===unitId);if(!u)return;
+          const f=u.files.find(x=>x.id===fileId);if(!f)return;
+          if(!confirm(`確定刪除檔案「${f.name}」嗎？`))return;
+          await removeBlob(fileId);u.files=u.files.filter(x=>x.id!==fileId);
+          await saveState();render();toast('檔案已刪除。');
+        });
+      }));
+      $$('[data-file-input]').forEach(input=>input.addEventListener('change',async()=>{
+        await handleFiles(course.id,input.dataset.fileInput,input.files);input.value='';
+      }));
+      $$('[data-drop-zone]').forEach(zone=>{
+        zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragover');});
+        zone.addEventListener('dragleave',()=>zone.classList.remove('dragover'));
+        zone.addEventListener('drop',async e=>{e.preventDefault();zone.classList.remove('dragover');await handleFiles(course.id,zone.dataset.dropZone,e.dataTransfer.files);});
+      });
+      $$('[data-zip-unit]').forEach(btn=>btn.addEventListener('click',()=>downloadZip(course.id,btn.dataset.zipUnit)));
+    }
+    async function handleFiles(classId,unitId,fileList) {
+      const course=classes.find(c=>c.id===classId),unit=course?.units.find(u=>u.id===unitId);
+      if(!unit)return;
+      const files=[...fileList]; if(!files.length)return;
+      let added=0;
+      for(const file of files) {
+        if(file.size>MAX_FILE_SIZE){toast(`檔案《${file.name}》超過 2MB 限制，無法上傳`,'error',5500);continue;}
+        const record={id:uid(),name:file.name,size:file.size,type:file.type||'application/octet-stream',lastModified:file.lastModified};
+        try { await saveBlob({...record,blob:file});unit.files.push(record);added++; }
+        catch(err){console.error(err);toast(`檔案《${file.name}》儲存失敗。`,'error');}
+      }
+      if(added){await saveState();render();toast(`成功上傳 ${added} 個檔案。`);}
+    }
+    async function downloadZip(classId,unitId) {
+      const course=classes.find(c=>c.id===classId),unit=course?.units.find(u=>u.id===unitId);
+      if(!unit||!unit.files.length)return;
+      if(!window.JSZip){toast('JSZip 載入失敗，請確認網路連線後重新整理。','error');return;}
+      const btn=$(`[data-zip-unit="${unitId}"]`);if(btn)btn.disabled=true;
+      try {
+        const zip=new JSZip();
+        for(const f of unit.files){
+          const record=await getBlob(f.id);
+          if(record?.blob) zip.file(f.name,record.blob);
+        }
+        const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+        const safeName=unit.title.replace(/[\\/:*?"<>|]/g,'_').trim()||'活動單元';
+        const filename=`${safeName}_附件包.zip`;
+        if(window.saveAs) saveAs(blob,filename);
+        else {const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+        toast('ZIP 附件包已準備下載。');
+      } catch(err){console.error(err);toast('打包失敗，請確認檔案資料後再試。','error');}
+      finally {if(btn)btn.disabled=false;}
+    }
+
+    // ==================== 頁面按鈕與初始化 ====================
+    $('#brandHome').addEventListener('click',()=>{currentClassId=null;render();});
+    $('#backBtn').addEventListener('click',()=>{currentClassId=null;render();window.scrollTo({top:0,behavior:'smooth'});});
+    $('#addClassBtn').addEventListener('click',()=>openEditor({type:'class'}));
+    $('#addUnitBtn').addEventListener('click',()=>openEditor({type:'unit',classId:currentClassId}));
+    $('#editCurrentClassBtn').addEventListener('click',()=>{
+      const c=classes.find(x=>x.id===currentClassId);if(!c)return;
+      requestPassword(()=>openEditor({type:'class',id:c.id,data:{...c}}));
+    });
+
+    async function init() {
+      try {
+        db=await openDatabase();
+        const saved=await getState();
+        if(Array.isArray(saved)) classes=saved;
+        else {
+          // 首次使用提供兩個示範班級，方便測試新增、編輯與上傳功能。
+          classes=[
+            {id:uid(),name:'九年級生活科技',subtitle:'科技領域・課程 A 班',color:'#2563EB',units:[
+              {id:uid(),title:'第一單元｜課程導覽',description:'認識本學期課程內容、評量方式與教室使用規範。請先閱讀課程說明，再下載相關教材。',files:[]},
+              {id:uid(),title:'第二單元｜創意實作',description:'從生活問題出發，進行設計思考與動手實作。',files:[]}
+            ]},
+            {id:uid(),name:'電機電子實習',subtitle:'實作課程・教材與作業',color:'#0D9488',units:[
+              {id:uid(),title:'基本電路與量測',description:'本單元介紹基本電路元件、電表操作與量測紀錄。',files:[]}
+            ]}
+          ];
+          await saveState();
+        }
+        render();
+      } catch(err) {
+        console.error(err);
+        toast('瀏覽器無法啟用本機資料庫，請改用最新版 Chrome、Edge 或 Firefox。','error',7000);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
