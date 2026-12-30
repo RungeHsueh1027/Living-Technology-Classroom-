@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生活科技教室與作業繳交系統</title>
+
+  <!-- Google Fonts: Inter + 思源黑體 (Noto Sans TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- JSZip CDN (用於教師整批打包下載作業為 .zip) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Tailwind 莫蘭迪藍灰主題與字型設定 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            morandi: {
+              bg: '#F4F6F8',        // 淺白底色
+              surface: '#EAEFF4',   // 次要淺藍灰區塊
+              border: '#D8E1E8',    // 柔和邊框
+              light: '#E3EBF1',     // 淺藍灰強調底
+              muted: '#8C9FAD',     // 次要藍灰文字 / 圖示
+              primary: '#5B7388',   // 主色：莫蘭迪藍灰
+              hover: '#475D70',     // 主色 Hover
+              dark: '#2F3E4C',      // 深藍灰標題與內文
+              text: '#4B5B69',      // 一般文字
+              sage: '#5E8371',      // 成功 / 教師已登入（莫蘭迪灰綠）
+              sageBg: '#EEF5F1',
+              sageBorder: '#CBDFD4',
+              rose: '#B85C66',      // 警告 / 刪除（莫蘭迪灰紅）
+              roseHover: '#9D4851',
+              roseBg: '#FBF1F2',
+              roseBorder: '#EBCED2',
+              ochre: '#A6804A',     // 提示（莫蘭迪灰棕）
+              ochreBg: '#FAF5EC',
+              ochreBorder: '#E8DAC1',
+            }
+          },
+          boxShadow: {
+            soft: '0 2px 12px rgba(47, 62, 76, 0.05)',
+            card: '0 6px 24px rgba(47, 62, 76, 0.06)',
+            modal: '0 20px 50px rgba(47, 62, 76, 0.16)',
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.25s ease-out',
+            'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+            'shake': 'shake 0.35s ease-in-out',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(12px) scale(0.98)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%, 60%': { transform: 'translateX(-6px)' },
+              '40%, 80%': { transform: 'translateX(6px)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-morandi-bg text-morandi-dark font-sans antialiased min-h-screen flex flex-col selection:bg-morandi-light selection:text-morandi-dark">
+
+  <!-- ===================================================================== -->
+  <!-- 頂部導覽列（支援電腦、平板與手機 RWD）                                  -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-morandi-border shadow-soft">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <!-- 第一列：標題與教師登入/登出按鈕 -->
+      <div class="h-16 flex items-center justify-between gap-3">
+        <!-- 平台標誌與標題 -->
+        <button id="brand-home-btn" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-morandi-primary text-white flex items-center justify-center shadow-sm group-hover:bg-morandi-hover transition-colors shrink-0">
+            <!-- 內聯 SVG 班級書本與公告圖示 -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-morandi-dark tracking-tight truncate">生活科技教室與作業繳交系統</h1>
+            <p class="hidden sm:block text-xs text-morandi-muted font-medium">Classroom Hub · 雲端即時同步</p>
+          </div>
+        </button>
+
+        <!-- 桌面版中央分頁切換 -->
+        <nav class="hidden md:flex items-center bg-morandi-surface p-1 rounded-xl border border-morandi-border/70" aria-label="主要功能選單">
+          <button type="button" data-tab="bulletin" class="nav-tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span aria-hidden="true">📢</span>
+            <span>班級公佈欄</span>
+          </button>
+          <button type="button" data-tab="homework" class="nav-tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span aria-hidden="true">📁</span>
+            <span>作業上傳區</span>
+          </button>
+        </nav>
+
+        <!-- 右側：教師管理登入 / 登出狀態按鈕 -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- 未登入狀態 -->
+          <button id="login-open-btn" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl border border-morandi-border bg-white text-morandi-primary hover:bg-morandi-light hover:border-morandi-primary/40 text-xs sm:text-sm font-medium transition-all shadow-sm whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <span class="hidden sm:inline">教師管理登入</span>
+            <span class="sm:hidden">教師登入</span>
+          </button>
+
+          <!-- 已登入狀態 -->
+          <div id="admin-status-group" class="hidden items-center gap-2">
+            <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-morandi-sageBg border border-morandi-sageBorder text-morandi-sage text-xs font-semibold whitespace-nowrap">
+              <span class="w-2 h-2 rounded-full bg-morandi-sage animate-pulse"></span>
+              教師管理模式
+            </span>
+            <button id="logout-btn" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-morandi-sage text-white hover:bg-morandi-sage/90 text-xs sm:text-sm font-medium transition-all shadow-sm whitespace-nowrap">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+              </svg>
+              <span>登出</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手機 / 平板版第二列分頁切換（避免水平捲動） -->
+      <div class="md:hidden pb-3 pt-1">
+        <nav class="grid grid-cols-2 gap-1 bg-morandi-surface p-1 rounded-xl border border-morandi-border/70" aria-label="行動版功能選單">
+          <button type="button" data-tab="bulletin" class="nav-tab-btn py-2.5 px-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5">
+            <span aria-hidden="true">📢</span>
+            <span>班級公佈欄</span>
+          </button>
+          <button type="button" data-tab="homework" class="nav-tab-btn py-2.5 px-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5">
+            <span aria-hidden="true">📁</span>
+            <span>作業上傳區</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 系統未連線預覽提醒橫幅（當 GAS_API_URL 尚未設定時自動顯示）               -->
+  <!-- ===================================================================== -->
+  <div id="preview-banner" class="hidden bg-morandi-ochreBg border-b border-morandi-ochreBorder">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-morandi-ochre">
+      <div class="flex items-start sm:items-center gap-2">
+        <svg class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <span>
+          <strong>介面預覽模式：</strong>尚未填入 <code class="px-1.5 py-0.5 rounded bg-white/80 border border-morandi-ochreBorder font-mono text-xs">GAS_API_URL</code>，目前顯示範例資料。請於程式碼最上方貼上您的 GAS 部署網址以啟用雲端讀寫與管理員驗證。
+        </span>
+      </div>
+      <button id="dismiss-preview-banner" type="button" class="self-end sm:self-center text-xs font-medium underline underline-offset-2 hover:opacity-75 whitespace-nowrap">知道了</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 主要內容區                                                              -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- 模組 1：📢 班級公佈欄                                               -->
+    <!-- ----------------------------------------------------------------- -->
+    <section id="section-bulletin" class="animate-fade-in">
+      <!-- 模組頁首 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="text-xl sm:text-2xl font-bold text-morandi-dark tracking-tight">📢 班級公佈欄</h2>
+            <span id="announcement-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-morandi-light text-morandi-primary border border-morandi-border">
+              共 0 則
+            </span>
+          </div>
+          <p class="text-sm text-morandi-muted mt-1">重要事項、課程通知與活動提醒將即時更新於此。</p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button id="refresh-bulletin-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-morandi-border text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-sm font-medium transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>重新整理</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 教師限定：發布新公告表單（登入後顯示） -->
+      <div id="create-announcement-panel" class="hidden mb-8 bg-white rounded-2xl border border-morandi-border border-l-4 border-l-morandi-primary shadow-soft p-5 sm:p-6 animate-slide-up">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-morandi-light text-morandi-primary flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </span>
+            <h3 class="text-base font-bold text-morandi-dark">發布新公告</h3>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded-md bg-morandi-sageBg text-morandi-sage border border-morandi-sageBorder font-medium">教師權限</span>
+        </div>
+
+        <form id="create-announcement-form" class="space-y-4">
+          <div>
+            <label for="new-ann-title" class="block text-sm font-medium text-morandi-text mb-1.5">公告標題 <span class="text-morandi-rose">*</span></label>
+            <input id="new-ann-title" type="text" required maxlength="120" placeholder="例如：本週五數學小考範圍與注意事項"
+              class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all">
+          </div>
+          <div>
+            <label for="new-ann-content" class="block text-sm font-medium text-morandi-text mb-1.5">公告內容（支援換行與網址連結） <span class="text-morandi-rose">*</span></label>
+            <textarea id="new-ann-content" required rows="4" maxlength="5000" placeholder="請輸入公告詳細內容..."
+              class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all resize-y"></textarea>
+          </div>
+          <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
+            <button id="clear-ann-form-btn" type="button" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">
+              清除重填
+            </button>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+              </svg>
+              <span>立即發布公告</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 公告時間軸列表 -->
+      <div id="announcements-timeline" class="relative">
+        <!-- JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- 模組 2：📁 作業上傳區                                               -->
+    <!-- ----------------------------------------------------------------- -->
+    <section id="section-homework" class="hidden animate-fade-in">
+
+      <!-- 視圖 A：作業資料夾列表 -->
+      <div id="homework-folders-view">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 class="text-xl sm:text-2xl font-bold text-morandi-dark tracking-tight">📁 作業上傳區</h2>
+              <span id="folder-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-morandi-light text-morandi-primary border border-morandi-border">
+                共 0 個資料夾
+              </span>
+            </div>
+            <p class="text-sm text-morandi-muted mt-1">請點選對應的作業資料夾繳交檔案（單檔上限 5 MB，不限格式）。</p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap self-start sm:self-center">
+            <button id="refresh-folders-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-morandi-border text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-sm font-medium transition-all shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>重新整理</span>
+            </button>
+
+            <!-- 教師限定：新增作業資料夾 -->
+            <button id="open-create-folder-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold transition-all shadow-sm">
+              <span>＋ 新增作業資料夾</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 資料夾網格 -->
+        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- JS 動態渲染 -->
+        </div>
+      </div>
+
+      <!-- 視圖 B：資料夾詳情頁（上傳與已繳交清單） -->
+      <div id="homework-detail-view" class="hidden animate-fade-in">
+        <!-- 返回導覽與操作列 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <button id="back-to-folders-btn" type="button" class="inline-flex items-center gap-1.5 self-start px-3.5 py-2 rounded-xl bg-white border border-morandi-border text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-sm font-medium transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span>返回資料夾列表</span>
+          </button>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="refresh-files-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-morandi-border text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-sm font-medium transition-all shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>重新整理清單</span>
+            </button>
+
+            <!-- 教師限定：整批打包下載 (.zip) -->
+            <button id="batch-download-zip-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+              <span>📦 整批打包下載 (.zip)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 資料夾資訊主卡片 -->
+        <div class="bg-white rounded-2xl border border-morandi-border shadow-soft p-5 sm:p-6 mb-6">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-morandi-light text-morandi-primary flex items-center justify-center shrink-0 border border-morandi-border/60">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 id="detail-folder-name" class="text-xl sm:text-2xl font-bold text-morandi-dark break-words">資料夾名稱</h2>
+                <span id="detail-file-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-morandi-light text-morandi-primary border border-morandi-border">
+                  已繳交 0 份
+                </span>
+              </div>
+              <p id="detail-folder-desc" class="text-sm text-morandi-text mt-2 whitespace-pre-line break-words leading-relaxed">資料夾說明</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 作業上傳區卡片（免密碼，學生可直接拖曳或點選上傳） -->
+        <div class="bg-white rounded-2xl border border-morandi-border shadow-soft p-5 sm:p-6 mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <h3 class="text-base font-bold text-morandi-dark flex items-center gap-2">
+              <svg class="w-5 h-5 text-morandi-primary" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              <span>繳交作業檔案</span>
+            </h3>
+            <span class="inline-flex items-center self-start sm:self-center gap-1 px-2.5 py-1 rounded-lg bg-morandi-surface text-morandi-text text-xs font-medium border border-morandi-border/60">
+              單檔上限 5 MB ｜ 不限制檔案格式
+            </span>
+          </div>
+
+          <!-- 5MB 攔截紅色警告提示框 -->
+          <div id="upload-size-error" class="hidden mb-4 p-4 rounded-xl bg-morandi-roseBg border border-morandi-roseBorder text-morandi-rose flex items-start gap-3 animate-shake" role="alert">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <div class="text-sm leading-relaxed">
+              <p class="font-bold">檔案超過 5MB 上限，無法上傳！</p>
+              <p id="upload-size-error-detail" class="text-xs mt-0.5 opacity-90"></p>
+            </div>
+          </div>
+
+          <!-- 拖曳上傳區與檔案選擇器（不限制 accept 格式） -->
+          <div id="dropzone" tabindex="0" role="button" aria-label="點擊或拖曳檔案至此處上傳"
+            class="relative border-2 border-dashed border-morandi-border hover:border-morandi-primary bg-morandi-bg/60 hover:bg-morandi-light/40 rounded-2xl px-6 py-8 sm:py-10 text-center cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-morandi-primary/30">
+            <input id="file-input" type="file" class="sr-only">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-white border border-morandi-border text-morandi-primary flex items-center justify-center shadow-sm">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+              </svg>
+            </div>
+            <p class="text-sm sm:text-base font-semibold text-morandi-dark">
+              將檔案拖曳至此處，或 <span class="text-morandi-primary underline underline-offset-4">點擊瀏覽檔案</span>
+            </p>
+            <p class="text-xs text-morandi-muted mt-1.5">支援文件、壓縮檔、程式碼、圖片等任意格式，檔案大小須 ≤ 5 MB</p>
+          </div>
+
+          <!-- 已選擇檔案預覽區與確認上傳按鈕 -->
+          <div id="selected-file-panel" class="hidden mt-4 p-4 rounded-xl bg-morandi-light/60 border border-morandi-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="selected-file-ext" class="w-11 h-11 rounded-xl bg-white border border-morandi-border text-morandi-primary text-xs font-bold flex items-center justify-center shrink-0 uppercase tracking-tight">
+                FILE
+              </div>
+              <div class="min-w-0">
+                <p id="selected-file-name" class="text-sm font-semibold text-morandi-dark truncate">filename.ext</p>
+                <p id="selected-file-size" class="text-xs text-morandi-muted mt-0.5">0 KB</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="clear-selected-file-btn" type="button" class="px-3.5 py-2 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">
+                重新選擇
+              </button>
+              <button id="confirm-upload-btn" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                <span>確認上傳作業</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已繳交清單卡片 -->
+        <div class="bg-white rounded-2xl border border-morandi-border shadow-soft overflow-hidden">
+          <div class="px-5 sm:px-6 py-4 border-b border-morandi-border bg-morandi-bg/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-morandi-dark flex items-center gap-2">
+              <svg class="w-5 h-5 text-morandi-primary" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+              </svg>
+              <span>已繳交清單</span>
+            </h3>
+
+            <!-- 權限提示標籤（區分學生隱私檢視 vs 教師管理檢視） -->
+            <span id="files-permission-badge" class="inline-flex items-center self-start sm:self-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-morandi-surface text-morandi-text border border-morandi-border">
+              🔒 隱私保護中：僅顯示檔案名稱與上傳時間
+            </span>
+          </div>
+
+          <div id="files-list-container">
+            <!-- JS 動態渲染（未登入狀態嚴格不輸出下載與刪除按鈕） -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="mt-auto border-t border-morandi-border bg-white/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-morandi-muted">
+      <span>班級公佈欄與作業繳交系統 · Google Apps Script 雲端整合版</span>
+      <span>單檔上傳上限 5 MB｜學生端已啟用防互相下載保護</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 全域優雅 Loading 轉圈遮罩                                              -->
+  <!-- ===================================================================== -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-morandi-dark/30 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="status" aria-live="polite">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border px-7 py-6 max-w-sm w-full text-center">
+      <!-- 莫蘭迪雙環轉圈動畫 -->
+      <div class="relative w-12 h-12 mx-auto mb-4">
+        <div class="w-12 h-12 rounded-full border-4 border-morandi-light"></div>
+        <div class="absolute inset-0 w-12 h-12 rounded-full border-4 border-transparent border-t-morandi-primary border-r-morandi-primary/50 animate-spin"></div>
+      </div>
+      <p id="loading-text" class="text-base font-semibold text-morandi-dark">雲端資料同步中...</p>
+      <p id="loading-subtext" class="text-xs text-morandi-muted mt-1.5 hidden"></p>
+      <!-- 選用進度條（用於 ZIP 整批下載） -->
+      <div id="loading-progress-wrap" class="hidden mt-4 w-full bg-morandi-surface rounded-full h-2 overflow-hidden">
+        <div id="loading-progress-bar" class="h-full bg-morandi-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 1：教師管理登入 Modal                                              -->
+  <!-- ===================================================================== -->
+  <div id="login-modal" class="hidden fixed inset-0 z-40 bg-morandi-dark/35 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-md overflow-hidden animate-slide-up">
+      <div class="px-6 py-5 border-b border-morandi-border bg-morandi-bg/60 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-morandi-light text-morandi-primary flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
+          </div>
+          <div>
+            <h3 id="login-modal-title" class="text-base font-bold text-morandi-dark">教師管理登入</h3>
+            <p class="text-xs text-morandi-muted">密碼將直接傳送至 GAS 後端進行安全驗證</p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="login-modal" class="p-1.5 rounded-lg text-morandi-muted hover:text-morandi-dark hover:bg-morandi-surface transition-colors" aria-label="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="login-form" class="p-6 space-y-4">
+        <div id="login-error-box" class="hidden p-3 rounded-xl bg-morandi-roseBg border border-morandi-roseBorder text-morandi-rose text-sm font-medium flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+          <span id="login-error-text">密碼錯誤</span>
+        </div>
+
+        <div>
+          <label for="admin-password-input" class="block text-sm font-medium text-morandi-text mb-1.5">管理員密碼</label>
+          <div class="relative">
+            <input id="admin-password-input" type="password" required autocomplete="current-password" placeholder="請輸入教師管理密碼"
+              class="w-full pl-4 pr-11 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all">
+            <button id="toggle-password-visibility" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-morandi-muted hover:text-morandi-dark transition-colors" aria-label="切換顯示密碼">
+              <svg id="eye-icon-show" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <svg id="eye-icon-hide" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+          <p class="text-xs text-morandi-muted mt-2">前端不會保存或寫死任何密碼；僅於本次瀏覽階段暫存於記憶體與 sessionStorage，關閉分頁後自動清除。</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="login-modal" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">驗證並登入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 2：編輯公告 Modal                                                  -->
+  <!-- ===================================================================== -->
+  <div id="edit-announcement-modal" class="hidden fixed inset-0 z-40 bg-morandi-dark/35 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="edit-ann-modal-title">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-lg overflow-hidden animate-slide-up">
+      <div class="px-6 py-4 border-b border-morandi-border bg-morandi-bg/60 flex items-center justify-between">
+        <h3 id="edit-ann-modal-title" class="text-base font-bold text-morandi-dark">編輯公告</h3>
+        <button type="button" data-close-modal="edit-announcement-modal" class="p-1.5 rounded-lg text-morandi-muted hover:text-morandi-dark hover:bg-morandi-surface transition-colors" aria-label="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="edit-announcement-form" class="p-6 space-y-4">
+        <input id="edit-ann-id" type="hidden">
+        <div>
+          <label for="edit-ann-title" class="block text-sm font-medium text-morandi-text mb-1.5">公告標題 <span class="text-morandi-rose">*</span></label>
+          <input id="edit-ann-title" type="text" required maxlength="120"
+            class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all">
+        </div>
+        <div>
+          <label for="edit-ann-content" class="block text-sm font-medium text-morandi-text mb-1.5">公告內容 <span class="text-morandi-rose">*</span></label>
+          <textarea id="edit-ann-content" required rows="6" maxlength="5000"
+            class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all resize-y"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="edit-announcement-modal" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 3：新增作業資料夾 Modal                                            -->
+  <!-- ===================================================================== -->
+  <div id="create-folder-modal" class="hidden fixed inset-0 z-40 bg-morandi-dark/35 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="create-folder-modal-title">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-md overflow-hidden animate-slide-up">
+      <div class="px-6 py-4 border-b border-morandi-border bg-morandi-bg/60 flex items-center justify-between">
+        <h3 id="create-folder-modal-title" class="text-base font-bold text-morandi-dark">＋ 新增作業資料夾</h3>
+        <button type="button" data-close-modal="create-folder-modal" class="p-1.5 rounded-lg text-morandi-muted hover:text-morandi-dark hover:bg-morandi-surface transition-colors" aria-label="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="create-folder-form" class="p-6 space-y-4">
+        <div>
+          <label for="new-folder-name" class="block text-sm font-medium text-morandi-text mb-1.5">資料夾名稱 <span class="text-morandi-rose">*</span></label>
+          <input id="new-folder-name" type="text" required maxlength="80" placeholder="例如：第一次平時作業_專題企劃書"
+            class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all">
+        </div>
+        <div>
+          <label for="new-folder-desc" class="block text-sm font-medium text-morandi-text mb-1.5">繳交說明（選填）</label>
+          <textarea id="new-folder-desc" rows="3" maxlength="500" placeholder="例如：檔名請命名為「座號_姓名」，截止日期 12/31 23:59"
+            class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all resize-y"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="create-folder-modal" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">建立資料夾</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗 4：通用確認刪除 Modal（取代瀏覽器 confirm()）                       -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-morandi-dark/35 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-sm overflow-hidden animate-slide-up">
+      <div class="p-6 text-center">
+        <div class="w-12 h-12 mx-auto mb-4 rounded-2xl bg-morandi-roseBg border border-morandi-roseBorder text-morandi-rose flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+        </div>
+        <h3 id="confirm-modal-title" class="text-base font-bold text-morandi-dark">確定要刪除嗎？</h3>
+        <p id="confirm-modal-message" class="text-sm text-morandi-text mt-2 leading-relaxed">此操作無法復原。</p>
+      </div>
+      <div class="px-6 py-4 bg-morandi-bg/60 border-t border-morandi-border flex items-center justify-center gap-3">
+        <button id="confirm-cancel-btn" type="button" class="flex-1 px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">
+          取消
+        </button>
+        <button id="confirm-ok-btn" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-morandi-rose text-white hover:bg-morandi-roseHover text-sm font-semibold shadow-sm transition-all">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Toast 訊息通知容器                                                      -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm w-auto" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 主程式 JavaScript                                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =====================================================================
+     * 1. Google Apps Script (GAS) 部署網址設定
+     * 請將下方字串替換為您部署完成後的 Web App 網址（https://script.google.com/macros/s/.../exec）
+     * ===================================================================== */
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw-XMsf9j1KL4-fmzcyWq9BsWux1BLwe29VwljyV0Q1zya7Vv2RVcw68ho90raA3xrw/exec";
+
+    /* ---------------------------------------------------------------------
+     * 常數設定
+     * --------------------------------------------------------------------- */
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB 嚴格上限（5,242,880 bytes）
+    const SESSION_PWD_KEY = "class_portal_admin_pwd"; // sessionStorage 暫存鍵名（分頁關閉自動清除）
+
+    /* ---------------------------------------------------------------------
+     * 應用程式全域狀態（嚴禁於前端寫死任何密碼）
+     * --------------------------------------------------------------------- */
+    const state = {
+      activeTab: "bulletin",       // 'bulletin' | 'homework'
+      adminPassword: "",           // 驗證成功後暫存於記憶體
+      isAdmin: false,              // 是否已通過 GAS 後端驗證
+      announcements: [],           // 公告列表
+      folders: [],                 // 作業資料夾列表
+      currentFolder: null,         // 目前開啟的資料夾物件
+      currentFiles: [],            // 目前資料夾的已繳交檔案清單
+      selectedFile: null,          // 待上傳的單一檔案物件
+      confirmCallback: null,       // 確認刪除彈窗回呼
+      loadingCount: 0,             // 併發 Loading 計數器
+    };
+
+    /* ---------------------------------------------------------------------
+     * 未設定 GAS_API_URL 時使用的介面預覽範例資料（唯讀展示）
+     * --------------------------------------------------------------------- */
+    const PREVIEW_MOCK_DATA = {
+      announcements: [
+        {
+          id: "mock-ann-1",
+          title: "【期末專題提醒】繳交截止時間與檔名格式說明",
+          content: "各位同學好：\n本學期期末專題請於 2027/01/08（五）23:59 前上傳至「作業上傳區」。\n\n注意事項：\n1. 檔案名稱請統一為「座號_姓名_專題名稱」。\n2. 單檔大小上限為 5 MB，若超過請先壓縮圖片後再上傳。\n3. 相關參考範例可瀏覽：https://example.com/template",
+          createdAt: "2026-12-30 14:20"
+        },
+        {
+          id: "mock-ann-2",
+          title: "本週四課堂將進行小組分組簡報練習",
+          content: "請各組組長於上課前確認簡報檔案是否已準備完成。\n本次練習不計分，主要協助大家熟悉口頭報告節奏與時間掌控。",
+          createdAt: "2026-12-28 09:15"
+        },
+        {
+          id: "mock-ann-3",
+          title: "歡迎使用班級公佈欄與作業繳交系統",
+          content: "這是一則介面預覽公告。\n請在 index.html 最上方設定您的 GAS_API_URL 部署網址，即可連線至 Google 試算表與雲端硬碟開始正式使用。",
+          createdAt: "2026-12-25 08:00"
+        }
+      ],
+      folders: [
+        {
+          id: "mock-folder-1",
+          name: "第1次作業_課堂學習單",
+          description: "請完成第一單元重點整理後拍照或匯出 PDF 繳交。\n格式不限，單檔上限 5 MB。",
+          fileCount: 3,
+          createdAt: "2026-12-20"
+        },
+        {
+          id: "mock-folder-2",
+          name: "期中報告_小組專題簡報",
+          description: "每組推派一位組長上傳最終版 PPTX 或 PDF 簡報即可。",
+          fileCount: 2,
+          createdAt: "2026-12-24"
+        },
+        {
+          id: "mock-folder-3",
+          name: "期末專題程式碼與說明書",
+          description: "請將程式碼與說明文件打包成單一 .zip 上傳（勿超過 5 MB）。",
+          fileCount: 0,
+          createdAt: "2026-12-29"
+        }
+      ],
+      files: {
+        "mock-folder-1": [
+          { id: "mock-f1", name: "01_王小明_學習單.pdf", uploadedAt: "2026-12-29 18:32", size: 842102 },
+          { id: "mock-f2", name: "02_陳美玲_學習單.docx", uploadedAt: "2026-12-29 21:05", size: 325410 },
+          { id: "mock-f3", name: "05_林大華_學習單掃描.jpg", uploadedAt: "2026-12-30 10:14", size: 1582904 }
+        ],
+        "mock-folder-2": [
+          { id: "mock-f4", name: "第一組_氣候變遷簡報.pptx", uploadedAt: "2026-12-27 16:40", size: 2841200 },
+          { id: "mock-f5", name: "第二組_城市交通分析.pdf", uploadedAt: "2026-12-28 11:20", size: 1924030 }
+        ],
+        "mock-folder-3": []
+      }
+    };
+
+    /* =====================================================================
+     * 2. 工具函式：安全跳脫、日期格式化、檔案大小格式化、GAS API 呼叫
+     * ===================================================================== */
+
+    /**
+     * 判斷是否已設定有效的 GAS API 部署網址
+     */
+    function isApiConfigured() {
+      const url = (GAS_API_URL || "").trim();
+      return /^https:\/\/.+/i.test(url) && !url.includes("請在此貼上");
+    }
+
+    /**
+     * HTML 安全跳脫（防止 XSS 攻擊）
+     */
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * 安全地將純文字中的換行與網址轉換為可點擊連結
+     */
+    function formatRichText(text) {
+      const escaped = escapeHtml(text);
+      return escaped.replace(
+        /(https?:\/\/[^\s<]+)/gi,
+        '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-morandi-primary underline underline-offset-2 hover:text-morandi-hover break-all">$1</a>'
+      );
+    }
+
+    /**
+     * 將位元組數轉為易讀格式（B / KB / MB）
+     */
+    function formatFileSize(bytes) {
+      if (bytes === undefined || bytes === null || isNaN(bytes)) return "";
+      const num = Number(bytes);
+      if (num < 1024) return `${num} B`;
+      if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+      return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    /**
+     * 取得檔案副檔名顯示標籤（最多 4 字元）
+     */
+    function getFileExtension(filename) {
+      const parts = String(filename || "").split(".");
+      if (parts.length < 2) return "FILE";
+      return parts.pop().slice(0, 4).toUpperCase() || "FILE";
+    }
+
+    /**
+     * 清除檔名中的作業系統非法字元（用於 ZIP 下載檔名）
+     */
+    function sanitizeFilename(name) {
+      return String(name || "作業打包下載")
+        .replace(/[\\/:*?"<>|]+/g, "_")
+        .trim() || "作業打包下載";
+    }
+
+    /**
+     * 避免 ZIP 內出現重複檔名導致檔案覆蓋
+     */
+    function getUniqueZipName(filename, usedSet) {
+      const cleanName = String(filename || "未命名檔案").replace(/[\\/]+/g, "_");
+      if (!usedSet.has(cleanName)) {
+        usedSet.add(cleanName);
+        return cleanName;
+      }
+      const dotIdx = cleanName.lastIndexOf(".");
+      const base = dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName;
+      const ext = dotIdx > 0 ? cleanName.slice(dotIdx) : "";
+      let counter = 1;
+      let candidate = `${base} (${counter})${ext}`;
+      while (usedSet.has(candidate)) {
+        counter++;
+        candidate = `${base} (${counter})${ext}`;
+      }
+      usedSet.add(candidate);
+      return candidate;
+    }
+
+    /**
+     * 格式化時間顯示
+     */
+    function formatDisplayTime(raw) {
+      if (!raw) return "—";
+      const d = new Date(raw);
+      if (!isNaN(d.getTime()) && String(raw).includes("T")) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${y}-${m}-${day} ${hh}:${mm}`;
+      }
+      return String(raw);
+    }
+
+    /**
+     * 將 Base64 字串轉換為 Uint8Array 二進位資料
+     */
+    function base64ToUint8Array(base64Str) {
+      const pureBase64 = String(base64Str || "").replace(/^data:[^;]+;base64,/, "").replace(/\s/g, "");
+      const binaryString = atob(pureBase64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    /**
+     * 使用 FileReader 將檔案轉換為純 Base64 字串
+     */
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const commaIndex = result.indexOf(",");
+          const base64Data = commaIndex >= 0 ? result.slice(commaIndex + 1) : result;
+          resolve(base64Data);
+        };
+        reader.onerror = () => reject(new Error("讀取檔案失敗，請重試。"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * 核心 GAS API 呼叫封裝
+     * 嚴格使用 redirect: "follow" 與 text/plain;charset=utf-8 避免 CORS 預檢阻擋
+     */
+    async function callGasApi(payload) {
+      if (!isApiConfigured()) {
+        throw new Error("API_NOT_CONFIGURED");
+      }
+
+      let response;
+      try {
+        response = await fetch(GAS_API_URL.trim(), {
+          method: "POST",
+          redirect: "follow",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+      } catch (networkErr) {
+        console.error("GAS 連線錯誤：", networkErr);
+        throw new Error("無法連線至雲端伺服器，請檢查網路狀態或確認 GAS 部署權限是否設為「所有人」。");
+      }
+
+      const rawText = await response.text();
+      if (!response.ok) {
+        throw new Error(`雲端伺服器回應異常（HTTP ${response.status}）`);
+      }
+
+      let json;
+      try {
+        json = JSON.parse(rawText);
+      } catch (parseErr) {
+        console.error("GAS 回傳非 JSON：", rawText.slice(0, 300));
+        throw new Error("雲端回傳格式錯誤，請確認 GAS 網頁應用程式部署網址是否正確且權限為「所有人」。");
+      }
+
+      return json;
+    }
+
+    /**
+     * 檢查 GAS 回應是否代表管理員密碼錯誤或失效
+     */
+    function isAuthFailureResponse(res) {
+      if (!res || res.success !== false) return false;
+      const code = String(res.code || "").toUpperCase();
+      const msg = String(res.message || res.error || "");
+      return code === "UNAUTHORIZED" || code === "INVALID_PASSWORD" || msg.includes("密碼錯誤") || msg.includes("驗證失敗");
+    }
+
+    /* =====================================================================
+     * 3. UI 互動回饋：Loading 遮罩、Toast 通知、Modal 控制
+     * ===================================================================== */
+
+    function showLoading(message = "雲端資料同步中...", subtext = "", showProgress = false) {
+      state.loadingCount++;
+      const overlay = document.getElementById("loading-overlay");
+      document.getElementById("loading-text").textContent = message;
+
+      const subEl = document.getElementById("loading-subtext");
+      if (subtext) {
+        subEl.textContent = subtext;
+        subEl.classList.remove("hidden");
+      } else {
+        subEl.classList.add("hidden");
+      }
+
+      const progWrap = document.getElementById("loading-progress-wrap");
+      if (showProgress) {
+        progWrap.classList.remove("hidden");
+      } else {
+        progWrap.classList.add("hidden");
+        document.getElementById("loading-progress-bar").style.width = "0%";
+      }
+
+      overlay.classList.remove("hidden");
+    }
+
+    function updateLoading(message, subtext = "", percent = null) {
+      if (message !== null && message !== undefined) {
+        document.getElementById("loading-text").textContent = message;
+      }
+      const subEl = document.getElementById("loading-subtext");
+      if (subtext) {
+        subEl.textContent = subtext;
+        subEl.classList.remove("hidden");
+      }
+      if (percent !== null) {
+        document.getElementById("loading-progress-wrap").classList.remove("hidden");
+        document.getElementById("loading-progress-bar").style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      }
+    }
+
+    function hideLoading() {
+      state.loadingCount = Math.max(0, state.loadingCount - 1);
+      if (state.loadingCount === 0) {
+        document.getElementById("loading-overlay").classList.add("hidden");
+        document.getElementById("loading-progress-wrap").classList.add("hidden");
+      }
+    }
+
+    /**
+     * 顯示非阻塞 Toast 訊息（type: 'success' | 'error' | 'warning' | 'info'）
+     */
+    function showToast(message, type = "info", duration = 3600) {
+      const container = document.getElementById("toast-container");
+      const styles = {
+        success: "bg-morandi-sageBg border-morandi-sageBorder text-morandi-sage",
+        error: "bg-morandi-roseBg border-morandi-roseBorder text-morandi-rose",
+        warning: "bg-morandi-ochreBg border-morandi-ochreBorder text-morandi-ochre",
+        info: "bg-white border-morandi-border text-morandi-dark"
+      };
+      const icons = {
+        success: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+        error: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`,
+        warning: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z"/></svg>`,
+        info: `<svg class="w-5 h-5 shrink-0 text-morandi-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>`
+      };
+
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-card text-sm font-medium transition-all duration-300 animate-slide-up ${styles[type] || styles.info}`;
+      toast.innerHTML = `${icons[type] || icons.info}<span class="leading-snug">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, duration);
+    }
+
+    function openModal(modalId) {
+      document.getElementById(modalId)?.classList.remove("hidden");
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId)?.classList.add("hidden");
+    }
+
+    /**
+     * 自訂確認刪除彈窗（取代 window.confirm）
+     */
+    function openConfirmModal(title, message, onConfirm, okLabel = "確定刪除") {
+      document.getElementById("confirm-modal-title").textContent = title;
+      document.getElementById("confirm-modal-message").textContent = message;
+      document.getElementById("confirm-ok-btn").textContent = okLabel;
+      state.confirmCallback = onConfirm;
+      openModal("confirm-modal");
+    }
+
+    /* =====================================================================
+     * 4. 導覽分頁切換與教師登入 / 登出狀態管理
+     * ===================================================================== */
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      // 更新所有分頁按鈕外觀
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        if (isActive) {
+          btn.classList.add("bg-white", "text-morandi-primary", "shadow-sm", "font-semibold");
+          btn.classList.remove("text-morandi-text", "hover:text-morandi-dark");
+        } else {
+          btn.classList.remove("bg-white", "text-morandi-primary", "shadow-sm", "font-semibold");
+          btn.classList.add("text-morandi-text", "hover:text-morandi-dark");
+        }
+      });
+
+      const bulletinSec = document.getElementById("section-bulletin");
+      const homeworkSec = document.getElementById("section-homework");
+
+      if (tabName === "bulletin") {
+        bulletinSec.classList.remove("hidden");
+        homeworkSec.classList.add("hidden");
+      } else {
+        bulletinSec.classList.add("hidden");
+        homeworkSec.classList.remove("hidden");
+      }
+    }
+
+    /**
+     * 同步更新所有依賴教師登入狀態的介面元素
+     */
+    function updateAdminUI() {
+      const loginBtn = document.getElementById("login-open-btn");
+      const adminGroup = document.getElementById("admin-status-group");
+      const createAnnPanel = document.getElementById("create-announcement-panel");
+      const createFolderBtn = document.getElementById("open-create-folder-btn");
+      const zipBtn = document.getElementById("batch-download-zip-btn");
+      const permBadge = document.getElementById("files-permission-badge");
+
+      if (state.isAdmin) {
+        loginBtn.classList.add("hidden");
+        adminGroup.classList.remove("hidden");
+        adminGroup.classList.add("flex");
+        createAnnPanel.classList.remove("hidden");
+        createFolderBtn.classList.remove("hidden");
+        zipBtn.classList.remove("hidden");
+        permBadge.className = "inline-flex items-center self-start sm:self-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-morandi-sageBg text-morandi-sage border border-morandi-sageBorder";
+        permBadge.textContent = "🔓 教師管理權限：已解鎖單一下載、打包與刪除";
+      } else {
+        loginBtn.classList.remove("hidden");
+        adminGroup.classList.add("hidden");
+        adminGroup.classList.remove("flex");
+        createAnnPanel.classList.add("hidden");
+        createFolderBtn.classList.add("hidden");
+        zipBtn.classList.add("hidden");
+        permBadge.className = "inline-flex items-center self-start sm:self-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-morandi-surface text-morandi-text border border-morandi-border";
+        permBadge.textContent = "🔒 隱私保護中：僅顯示檔案名稱與上傳時間";
+      }
+
+      // 重新渲染列表以顯示 / 隱藏管理按鈕
+      renderAnnouncements();
+      renderFolders();
+      if (state.currentFolder) {
+        renderFiles();
+      }
+    }
+
+    /**
+     * 清除管理員密碼與登入狀態
+     */
+    function clearAdminAuth(showNotice = false, noticeMsg = "已登出教師管理模式") {
+      state.isAdmin = false;
+      state.adminPassword = "";
+      try {
+        sessionStorage.removeItem(SESSION_PWD_KEY);
+      } catch (e) {
+        // 忽略受限環境錯誤
+      }
+      updateAdminUI();
+
+      // 若目前正在檢視某資料夾，立即移除檔案 ID / 下載資訊並重新拉取公開清單
+      if (state.currentFolder) {
+        if (isApiConfigured()) {
+          loadFolderFiles(state.currentFolder.id, false);
+        } else {
+          renderFiles();
+        }
+      }
+      if (showNotice) {
+        showToast(noticeMsg, "info");
+      }
+    }
+
+    /**
+     * 向 GAS 後端驗證管理員密碼（不在前端進行任何密碼比對）
+     */
+    async function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("admin-password-input");
+      const errorBox = document.getElementById("login-error-box");
+      const errorText = document.getElementById("login-error-text");
+      const password = input.value;
+
+      errorBox.classList.add("hidden");
+
+      if (!password.trim()) {
+        errorText.textContent = "請輸入管理員密碼";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      if (!isApiConfigured()) {
+        errorText.textContent = "尚未設定 GAS_API_URL，無法進行後端密碼驗證。請先於程式碼最上方填入您的部署網址。";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      showLoading("正在驗證教師身分...", "請稍候");
+      try {
+        const res = await callGasApi({
+          action: "verifyAdmin",
+          password: password
+        });
+
+        if (res && res.success) {
+          state.adminPassword = password;
+          state.isAdmin = true;
+          try {
+            sessionStorage.setItem(SESSION_PWD_KEY, password);
+          } catch (err) {
+            // 忽略 sessionStorage 異常
+          }
+          input.value = "";
+          closeModal("login-modal");
+          updateAdminUI();
+          showToast("教師管理登入成功！已解鎖管理功能。", "success");
+
+          // 若目前在資料夾詳情頁，自動以管理員權限重新抓取完整檔案清單
+          if (state.currentFolder) {
+            await loadFolderFiles(state.currentFolder.id, true);
+          }
+        } else {
+          // 後端判定密碼錯誤，立即清除狀態
+          state.adminPassword = "";
+          state.isAdmin = false;
+          try {
+            sessionStorage.removeItem(SESSION_PWD_KEY);
+          } catch (err) {}
+          errorText.textContent = (res && (res.message || res.error)) || "密碼錯誤";
+          errorBox.classList.remove("hidden");
+          input.select();
+        }
+      } catch (err) {
+        errorText.textContent = err.message || "驗證失敗，請稍後再試。";
+        errorBox.classList.remove("hidden");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * 網頁啟動時，若 sessionStorage 暫存有密碼，向後端重新驗證（不直接信任前端）
+     */
+    async function restoreSessionIfAny() {
+      if (!isApiConfigured()) return;
+      let savedPwd = "";
+      try {
+        savedPwd = sessionStorage.getItem(SESSION_PWD_KEY) || "";
+      } catch (e) {
+        return;
+      }
+      if (!savedPwd) return;
+
+      try {
+        const res = await callGasApi({
+          action: "verifyAdmin",
+          password: savedPwd
+        });
+        if (res && res.success) {
+          state.adminPassword = savedPwd;
+          state.isAdmin = true;
+          updateAdminUI();
+        } else {
+          sessionStorage.removeItem(SESSION_PWD_KEY);
+        }
+      } catch (e) {
+        // 靜默清除無效暫存
+        sessionStorage.removeItem(SESSION_PWD_KEY);
+      }
+    }
+
+    /* =====================================================================
+     * 5. 模組 1：📢 班級公佈欄（CRUD）
+     * ===================================================================== */
+
+    async function loadAnnouncements(showOverlay = true) {
+      if (!isApiConfigured()) {
+        state.announcements = [...PREVIEW_MOCK_DATA.announcements];
+        renderAnnouncements();
+        return;
+      }
+
+      if (showOverlay) showLoading("雲端資料同步中...", "正在取得最新班級公告");
+      try {
+        const res = await callGasApi({ action: "getAnnouncements" });
+        if (res && res.success) {
+          const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.announcements) ? res.announcements : []);
+          state.announcements = list;
+          renderAnnouncements();
+        } else {
+          throw new Error((res && (res.message || res.error)) || "讀取公告失敗");
+        }
+      } catch (err) {
+        showToast(err.message || "無法載入班級公告", "error");
+        renderAnnouncements(true);
+      } finally {
+        if (showOverlay) hideLoading();
+      }
+    }
+
+    function renderAnnouncements(hasError = false) {
+      const container = document.getElementById("announcements-timeline");
+      const badge = document.getElementById("announcement-count-badge");
+      const list = state.announcements || [];
+
+      badge.textContent = `共 ${list.length} 則`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-morandi-border shadow-soft p-10 sm:p-14 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-morandi-surface text-morandi-muted flex items-center justify-center">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46" />
+              </svg>
+            </div>
+            <p class="text-base font-semibold text-morandi-dark">${hasError ? "目前無法載入公告" : "目前尚無班級公告"}</p>
+            <p class="text-sm text-morandi-muted mt-1">${hasError ? "請確認網路連線與 GAS 部署網址後點擊「重新整理」" : (state.isAdmin ? "您可以在上方表單發布第一則班級公告。" : "老師發布新消息後將會顯示於此處。")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 時間軸垂直線 + 卡片列表
+      const itemsHtml = list.map((item, idx) => {
+        const id = escapeHtml(item.id ?? idx);
+        const title = escapeHtml(item.title || "未命名公告");
+        const contentHtml = formatRichText(item.content || "");
+        const timeStr = escapeHtml(formatDisplayTime(item.createdAt || item.date || item.timestamp));
+        const isFirst = idx === 0;
+
+        const adminActionsHtml = state.isAdmin ? `
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="edit-ann" data-id="${id}"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-morandi-border bg-white text-morandi-primary hover:bg-morandi-light text-xs font-medium transition-colors" title="編輯公告">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+              <span>編輯</span>
+            </button>
+            <button type="button" data-action="delete-ann" data-id="${id}"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-morandi-roseBorder bg-morandi-roseBg text-morandi-rose hover:bg-morandi-rose hover:text-white text-xs font-medium transition-colors" title="刪除公告">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+              <span>刪除</span>
+            </button>
+          </div>
+        ` : "";
+
+        return `
+          <article class="relative pl-7 sm:pl-9 pb-6 last:pb-0">
+            <!-- 時間軸連線 -->
+            ${idx < list.length - 1 ? '<span class="absolute left-[9px] sm:left-[11px] top-6 bottom-0 w-px bg-morandi-border" aria-hidden="true"></span>' : ''}
+            <!-- 時間軸節點 -->
+            <span class="absolute left-0 sm:left-0.5 top-5 w-5 h-5 rounded-full border-4 border-morandi-bg flex items-center justify-center ${isFirst ? 'bg-morandi-primary ring-2 ring-morandi-primary/20' : 'bg-morandi-muted/70'}" aria-hidden="true"></span>
+
+            <!-- 公告卡片 -->
+            <div class="bg-white rounded-2xl border border-morandi-border hover:border-morandi-primary/35 shadow-soft hover:shadow-card transition-all p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 mb-3 border-b border-morandi-surface">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                    ${isFirst ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-morandi-primary text-white">最新</span>' : ''}
+                    <time class="inline-flex items-center gap-1 text-xs font-medium text-morandi-muted">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      ${timeStr}
+                    </time>
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-morandi-dark break-words leading-snug">${title}</h3>
+                </div>
+                ${adminActionsHtml}
+              </div>
+
+              <div class="text-sm sm:text-[15px] text-morandi-text leading-relaxed whitespace-pre-line break-words">${contentHtml}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.innerHTML = `<div class="max-w-4xl">${itemsHtml}</div>`;
+    }
+
+    async function handleCreateAnnouncement(e) {
+      e.preventDefault();
+      if (!state.isAdmin) {
+        showToast("請先登入教師管理帳號", "warning");
+        return;
+      }
+
+      const titleEl = document.getElementById("new-ann-title");
+      const contentEl = document.getElementById("new-ann-content");
+      const title = titleEl.value.trim();
+      const content = contentEl.value.trim();
+
+      if (!title || !content) {
+        showToast("請完整填寫公告標題與內容", "warning");
+        return;
+      }
+
+      showLoading("正在發布新公告...", "正在寫入 Google 試算表");
+      try {
+        const res = await callGasApi({
+          action: "createAnnouncement",
+          password: state.adminPassword,
+          title,
+          content
+        });
+
+        if (isAuthFailureResponse(res)) {
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        if (!res || !res.success) {
+          throw new Error((res && (res.message || res.error)) || "發布公告失敗");
+        }
+
+        titleEl.value = "";
+        contentEl.value = "";
+        showToast("公告已成功發布！", "success");
+        await loadAnnouncements(false);
+      } catch (err) {
+        showToast(err.message || "發布公告時發生錯誤", "error");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function openEditAnnouncementModal(id) {
+      const target = state.announcements.find((item) => String(item.id) === String(id));
+      if (!target) return;
+      document.getElementById("edit-ann-id").value = target.id;
+      document.getElementById("edit-ann-title").value = target.title || "";
+      document.getElementById("edit-ann-content").value = target.content || "";
+      openModal("edit-announcement-modal");
+    }
+
+    async function handleUpdateAnnouncement(e) {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+
+      const id = document.getElementById("edit-ann-id").value;
+      const title = document.getElementById("edit-ann-title").value.trim();
+      const content = document.getElementById("edit-ann-content").value.trim();
+
+      if (!title || !content) {
+        showToast("標題與內容不可為空", "warning");
+        return;
+      }
+
+      showLoading("正在更新公告內容...", "雲端資料同步中");
+      try {
+        const res = await callGasApi({
+          action: "updateAnnouncement",
+          password: state.adminPassword,
+          id,
+          title,
+          content
+        });
+
+        if (isAuthFailureResponse(res)) {
+          closeModal("edit-announcement-modal");
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        if (!res || !res.success) {
+          throw new Error((res && (res.message || res.error)) || "更新公告失敗");
+        }
+
+        closeModal("edit-announcement-modal");
+        showToast("公告已更新！", "success");
+        await loadAnnouncements(false);
+      } catch (err) {
+        showToast(err.message || "更新公告失敗", "error");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function confirmDeleteAnnouncement(id) {
+      const target = state.announcements.find((item) => String(item.id) === String(id));
+      const titleLabel = target ? `「${target.title}」` : "此則公告";
+      openConfirmModal(
+        "刪除公告確認",
+        `確定要永久刪除公告 ${titleLabel} 嗎？刪除後將無法復原。`,
+        async () => {
+          showLoading("正在刪除公告...", "正在更新 Google 試算表");
+          try {
+            const res = await callGasApi({
+              action: "deleteAnnouncement",
+              password: state.adminPassword,
+              id
+            });
+            if (isAuthFailureResponse(res)) {
+              clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+              return;
+            }
+            if (!res || !res.success) {
+              throw new Error((res && (res.message || res.error)) || "刪除公告失敗");
+            }
+            showToast("公告已刪除", "success");
+            await loadAnnouncements(false);
+          } catch (err) {
+            showToast(err.message || "刪除公告失敗", "error");
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+
+    /* =====================================================================
+     * 6. 模組 2：📁 作業上傳區（資料夾管理 / 上傳 / 打包下載）
+     * ===================================================================== */
+
+    async function loadFolders(showOverlay = true) {
+      if (!isApiConfigured()) {
+        state.folders = [...PREVIEW_MOCK_DATA.folders];
+        renderFolders();
+        return;
+      }
+
+      if (showOverlay) showLoading("雲端資料同步中...", "正在取得作業資料夾列表");
+      try {
+        const res = await callGasApi({ action: "getFolders" });
+        if (res && res.success) {
+          const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.folders) ? res.folders : []);
+          state.folders = list;
+          renderFolders();
+        } else {
+          throw new Error((res && (res.message || res.error)) || "讀取作業資料夾失敗");
+        }
+      } catch (err) {
+        showToast(err.message || "無法載入作業資料夾", "error");
+        renderFolders(true);
+      } finally {
+        if (showOverlay) hideLoading();
+      }
+    }
+
+    function renderFolders(hasError = false) {
+      const grid = document.getElementById("folders-grid");
+      const badge = document.getElementById("folder-count-badge");
+      const list = state.folders || [];
+
+      badge.textContent = `共 ${list.length} 個資料夾`;
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-morandi-border shadow-soft p-10 sm:p-14 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-morandi-surface text-morandi-muted flex items-center justify-center">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+              </svg>
+            </div>
+            <p class="text-base font-semibold text-morandi-dark">${hasError ? "目前無法載入資料夾" : "尚未建立任何作業資料夾"}</p>
+            <p class="text-sm text-morandi-muted mt-1">${hasError ? "請檢查網路或 GAS 設定後重新整理" : (state.isAdmin ? "點擊右上方「＋ 新增作業資料夾」建立第一個繳交區。" : "老師建立作業資料夾後將會顯示於此。")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map((folder) => {
+        const id = escapeHtml(folder.id);
+        const name = escapeHtml(folder.name || "未命名資料夾");
+        const desc = escapeHtml(folder.description || "無額外說明");
+        const count = Number(folder.fileCount ?? folder.count ?? 0);
+
+        const deleteBtnHtml = state.isAdmin ? `
+          <button type="button" data-action="delete-folder" data-id="${id}"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-morandi-roseBorder bg-morandi-roseBg text-morandi-rose hover:bg-morandi-rose hover:text-white text-xs font-medium transition-colors" title="刪除資料夾">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+            <span>刪除資料夾</span>
+          </button>
+        ` : "";
+
+        return `
+          <div data-action="open-folder" data-id="${id}" role="button" tabindex="0"
+            class="group bg-white rounded-2xl border border-morandi-border hover:border-morandi-primary/60 shadow-soft hover:shadow-card transition-all duration-200 p-5 flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-morandi-primary/30 hover:-translate-y-0.5">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="w-11 h-11 rounded-xl bg-morandi-light group-hover:bg-morandi-primary text-morandi-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                </svg>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${count > 0 ? 'bg-morandi-sageBg text-morandi-sage border border-morandi-sageBorder' : 'bg-morandi-surface text-morandi-muted border border-morandi-border/60'} shrink-0">
+                已繳交 ${count} 份
+              </span>
+            </div>
+
+            <h3 class="text-base font-bold text-morandi-dark group-hover:text-morandi-primary transition-colors break-words leading-snug mb-1.5">${name}</h3>
+            <p class="text-sm text-morandi-muted leading-relaxed whitespace-pre-line break-words line-clamp-3 flex-1">${desc}</p>
+
+            <div class="mt-4 pt-3.5 border-t border-morandi-surface flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-morandi-primary group-hover:translate-x-0.5 transition-transform">
+                <span>進入繳交</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+              </span>
+              ${deleteBtnHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleCreateFolder(e) {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+
+      const nameEl = document.getElementById("new-folder-name");
+      const descEl = document.getElementById("new-folder-desc");
+      const name = nameEl.value.trim();
+      const description = descEl.value.trim();
+
+      if (!name) {
+        showToast("請輸入作業資料夾名稱", "warning");
+        return;
+      }
+
+      showLoading("正在建立作業資料夾...", "正在同步雲端硬碟與試算表");
+      try {
+        const res = await callGasApi({
+          action: "createFolder",
+          password: state.adminPassword,
+          name,
+          description
+        });
+        if (isAuthFailureResponse(res)) {
+          closeModal("create-folder-modal");
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        if (!res || !res.success) {
+          throw new Error((res && (res.message || res.error)) || "建立資料夾失敗");
+        }
+
+        nameEl.value = "";
+        descEl.value = "";
+        closeModal("create-folder-modal");
+        showToast(`資料夾「${name}」已建立！`, "success");
+        await loadFolders(false);
+      } catch (err) {
+        showToast(err.message || "建立資料夾失敗", "error");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function confirmDeleteFolder(id) {
+      const target = state.folders.find((f) => String(f.id) === String(id));
+      const label = target ? `「${target.name}」` : "此作業資料夾";
+      openConfirmModal(
+        "刪除作業資料夾確認",
+        `確定要刪除 ${label} 嗎？資料夾內的作業紀錄可能會一併移除，此操作無法復原。`,
+        async () => {
+          showLoading("正在刪除作業資料夾...", "雲端資料同步中");
+          try {
+            const res = await callGasApi({
+              action: "deleteFolder",
+              password: state.adminPassword,
+              id
+            });
+            if (isAuthFailureResponse(res)) {
+              clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+              return;
+            }
+            if (!res || !res.success) {
+              throw new Error((res && (res.message || res.error)) || "刪除資料夾失敗");
+            }
+            showToast("作業資料夾已刪除", "success");
+            await loadFolders(false);
+          } catch (err) {
+            showToast(err.message || "刪除資料夾失敗", "error");
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+
+    /**
+     * 進入作業資料夾詳情頁
+     */
+    async function openFolderDetail(folderId) {
+      const folder = state.folders.find((f) => String(f.id) === String(folderId));
+      if (!folder) return;
+
+      state.currentFolder = folder;
+      resetUploadSelection(true);
+
+      document.getElementById("detail-folder-name").textContent = folder.name || "未命名資料夾";
+      document.getElementById("detail-folder-desc").textContent = folder.description || "請選擇或拖曳檔案上傳至本資料夾。";
+      document.getElementById("homework-folders-view").classList.add("hidden");
+      document.getElementById("homework-detail-view").classList.remove("hidden");
+
+      updateAdminUI();
+      await loadFolderFiles(folder.id, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * 返回作業資料夾列表
+     */
+    function backToFoldersList() {
+      state.currentFolder = null;
+      state.currentFiles = [];
+      resetUploadSelection(true);
+      document.getElementById("homework-detail-view").classList.add("hidden");
+      document.getElementById("homework-folders-view").classList.remove("hidden");
+      loadFolders(false);
+    }
+
+    /**
+     * 向 GAS 取得資料夾內的檔案清單
+     * 若教師已登入，自動帶入 password 以向後端請求完整下載與刪除權限
+     */
+    async function loadFolderFiles(folderId, showOverlay = true) {
+      if (!isApiConfigured()) {
+        state.currentFiles = [...(PREVIEW_MOCK_DATA.files[folderId] || [])];
+        renderFiles();
+        return;
+      }
+
+      if (showOverlay) {
+        showLoading(
+          state.isAdmin ? "正在載入完整檔案權限..." : "雲端資料同步中...",
+          "正在讀取已繳交清單"
+        );
+      }
+
+      try {
+        const payload = {
+          action: "getFiles",
+          folderId
+        };
+        if (state.isAdmin && state.adminPassword) {
+          payload.password = state.adminPassword;
+        }
+
+        const res = await callGasApi(payload);
+        if (isAuthFailureResponse(res)) {
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        if (!res || !res.success) {
+          throw new Error((res && (res.message || res.error)) || "無法取得已繳交檔案清單");
+        }
+
+        const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.files) ? res.files : []);
+        state.currentFiles = list;
+
+        // 同步更新資料夾卡片上的份數統計
+        if (state.currentFolder && String(state.currentFolder.id) === String(folderId)) {
+          state.currentFolder.fileCount = list.length;
+        }
+        const folderInList = state.folders.find((f) => String(f.id) === String(folderId));
+        if (folderInList) folderInList.fileCount = list.length;
+
+        renderFiles();
+      } catch (err) {
+        showToast(err.message || "讀取檔案清單失敗", "error");
+        state.currentFiles = [];
+        renderFiles(true);
+      } finally {
+        if (showOverlay) hideLoading();
+      }
+    }
+
+    /**
+     * 渲染已繳交清單
+     * 嚴格安全控管：未登入狀態絕不輸出下載連結、下載按鈕或刪除按鈕
+     */
+    function renderFiles(hasError = false) {
+      const container = document.getElementById("files-list-container");
+      const countBadge = document.getElementById("detail-file-count-badge");
+      const zipBtn = document.getElementById("batch-download-zip-btn");
+      const files = state.currentFiles || [];
+
+      countBadge.textContent = `已繳交 ${files.length} 份`;
+      if (state.isAdmin) {
+        zipBtn.disabled = files.length === 0;
+      }
+
+      if (files.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-morandi-surface text-morandi-muted flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            </div>
+            <p class="text-sm font-semibold text-morandi-dark">${hasError ? "讀取清單失敗" : "目前尚無任何繳交紀錄"}</p>
+            <p class="text-xs text-morandi-muted mt-1">${hasError ? "請點擊上方「重新整理清單」重試" : "上傳完成後，檔案名稱與上傳時間會顯示於此處。"}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const rowsHtml = files.map((file, idx) => {
+        const fileName = escapeHtml(file.name || file.fileName || "未命名檔案");
+        const uploadTime = escapeHtml(formatDisplayTime(file.uploadedAt || file.createdAt || file.uploadTime));
+        const ext = escapeHtml(getFileExtension(file.name || file.fileName));
+        const fileId = escapeHtml(file.id ?? file.fileId ?? idx);
+
+        // 未登入：絕對不輸出下載按鈕、不輸出刪除按鈕、不暴露任何下載網址
+        const adminControlsHtml = state.isAdmin ? `
+          <div class="flex items-center gap-2 shrink-0 pt-2 sm:pt-0">
+            <button type="button" data-action="download-file" data-id="${fileId}"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-morandi-light border border-morandi-border text-morandi-primary hover:bg-morandi-primary hover:text-white text-xs font-semibold transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              <span>單一下載</span>
+            </button>
+            <button type="button" data-action="delete-file" data-id="${fileId}"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-morandi-roseBorder bg-morandi-roseBg text-morandi-rose hover:bg-morandi-rose hover:text-white text-xs font-semibold transition-all">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+              <span>刪除</span>
+            </button>
+          </div>
+        ` : "";
+
+        return `
+          <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 hover:bg-morandi-bg/60 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-morandi-surface border border-morandi-border/70 text-morandi-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                ${ext}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-morandi-dark break-all">${fileName}</p>
+                <p class="text-xs text-morandi-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span>上傳時間：${uploadTime}</span>
+                </p>
+              </div>
+            </div>
+            ${adminControlsHtml}
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `<div class="divide-y divide-morandi-surface">${rowsHtml}</div>`;
+    }
+
+    /* ---------------------------------------------------------------------
+     * 檔案選擇、拖曳與前端 5MB 嚴格攔截
+     * --------------------------------------------------------------------- */
+
+    function resetUploadSelection(clearError = true) {
+      state.selectedFile = null;
+      document.getElementById("file-input").value = "";
+      document.getElementById("selected-file-panel").classList.add("hidden");
+      if (clearError) {
+        document.getElementById("upload-size-error").classList.add("hidden");
+      }
+    }
+
+    function handleSelectedFile(file) {
+      if (!file) return;
+
+      const errBox = document.getElementById("upload-size-error");
+      const errDetail = document.getElementById("upload-size-error-detail");
+
+      // 嚴格攔截超過 5MB (5 * 1024 * 1024 bytes) 之檔案，格式完全不限制
+      if (file.size > MAX_FILE_SIZE) {
+        resetUploadSelection(false);
+        errDetail.textContent = `您選擇的「${file.name}」大小為 ${formatFileSize(file.size)}，請壓縮或更換小於 5 MB 的檔案後重試。`;
+        errBox.classList.remove("hidden");
+        // 重新觸發微震動動畫以強化警示效果
+        errBox.classList.remove("animate-shake");
+        void errBox.offsetWidth;
+        errBox.classList.add("animate-shake");
+        showToast("檔案超過 5MB 上限，無法上傳！", "error", 4500);
+        return;
+      }
+
+      // 通過 5MB 檢查
+      errBox.classList.add("hidden");
+      state.selectedFile = file;
+      document.getElementById("selected-file-ext").textContent = getFileExtension(file.name);
+      document.getElementById("selected-file-name").textContent = file.name;
+      document.getElementById("selected-file-size").textContent = `${formatFileSize(file.size)} · 符合上傳限制（≤ 5 MB）`;
+      document.getElementById("selected-file-panel").classList.remove("hidden");
+    }
+
+    async function handleConfirmUpload() {
+      const file = state.selectedFile;
+      if (!file || !state.currentFolder) {
+        showToast("請先選擇要上傳的檔案", "warning");
+        return;
+      }
+
+      // 上傳前再次雙重確認 5MB 上限
+      if (file.size > MAX_FILE_SIZE) {
+        resetUploadSelection(false);
+        document.getElementById("upload-size-error").classList.remove("hidden");
+        showToast("檔案超過 5MB 上限，無法上傳！", "error", 4500);
+        return;
+      }
+
+      if (!isApiConfigured()) {
+        showToast("目前為介面預覽模式，請設定 GAS_API_URL 後再進行雲端檔案上傳。", "warning", 4500);
+        return;
+      }
+
+      showLoading("檔案上傳中，請勿關閉視窗...", `正在編碼並上傳：${file.name}`);
+      try {
+        const base64Data = await readFileAsBase64(file);
+
+        const res = await callGasApi({
+          action: "uploadFile",
+          folderId: state.currentFolder.id,
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          fileSize: file.size,
+          base64Data
+        });
+
+        if (!res || !res.success) {
+          throw new Error((res && (res.message || res.error)) || "檔案上傳失敗，請稍後再試。");
+        }
+
+        resetUploadSelection(true);
+        showToast(`作業「${file.name}」已上傳成功！`, "success", 4000);
+        await loadFolderFiles(state.currentFolder.id, false);
+      } catch (err) {
+        showToast(err.message || "上傳過程中發生錯誤", "error", 4500);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+     * 教師下載、刪除檔案與 JSZip 整批打包下載
+     * --------------------------------------------------------------------- */
+
+    /**
+     * 取得單一檔案二進位 Blob（供單一下載與 JSZip 打包共同使用）
+     */
+    async function fetchFileBlobForAdmin(fileMeta) {
+      const fileId = fileMeta.id ?? fileMeta.fileId;
+      const fallbackName = fileMeta.name || fileMeta.fileName || "未命名檔案";
+
+      // 優先透過 GAS downloadFile API 取回 Base64（避開 Google Drive 直接下載的 CORS 阻擋）
+      const res = await callGasApi({
+        action: "downloadFile",
+        password: state.adminPassword,
+        fileId
+      });
+
+      if (isAuthFailureResponse(res)) {
+        const authErr = new Error("UNAUTHORIZED");
+        authErr.code = "UNAUTHORIZED";
+        throw authErr;
+      }
+
+      if (res && res.success) {
+        const payload = res.data || res;
+        if (payload.base64Data) {
+          const bytes = base64ToUint8Array(payload.base64Data);
+          return {
+            blob: new Blob([bytes], { type: payload.mimeType || fileMeta.mimeType || "application/octet-stream" }),
+            fileName: payload.fileName || fallbackName
+          };
+        }
+        // 若 GAS 回傳的是下載網址而非 Base64
+        const url = payload.downloadUrl || payload.url || fileMeta.downloadUrl;
+        if (url) {
+          return { blob: null, directUrl: url, fileName: payload.fileName || fallbackName };
+        }
+      }
+
+      if (fileMeta.downloadUrl) {
+        return { blob: null, directUrl: fileMeta.downloadUrl, fileName: fallbackName };
+      }
+
+      throw new Error((res && (res.message || res.error)) || `無法下載檔案「${fallbackName}」`);
+    }
+
+    /**
+     * 觸發瀏覽器下載 Blob
+     */
+    function triggerBlobDownload(blob, filename) {
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+    }
+
+    /**
+     * 教師：單一下載檔案
+     */
+    async function handleSingleDownload(fileId) {
+      if (!state.isAdmin) return;
+      const target = state.currentFiles.find((f) => String(f.id ?? f.fileId) === String(fileId));
+      if (!target) return;
+
+      if (!isApiConfigured()) {
+        showToast("目前為預覽模式，無法下載範例檔案", "warning");
+        return;
+      }
+
+      showLoading("正在取得檔案...", target.name || "");
+      try {
+        const result = await fetchFileBlobForAdmin(target);
+        if (result.blob) {
+          triggerBlobDownload(result.blob, result.fileName);
+          showToast(`已開始下載「${result.fileName}」`, "success");
+        } else if (result.directUrl) {
+          const a = document.createElement("a");
+          a.href = result.directUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.download = result.fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast(`已開啟下載連結：${result.fileName}`, "info");
+        }
+      } catch (err) {
+        if (err.code === "UNAUTHORIZED") {
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        showToast(err.message || "下載檔案失敗", "error");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /**
+     * 教師：刪除單一檔案
+     */
+    function confirmDeleteFile(fileId) {
+      if (!state.isAdmin || !state.currentFolder) return;
+      const target = state.currentFiles.find((f) => String(f.id ?? f.fileId) === String(fileId));
+      const label = target ? `「${target.name || target.fileName}」` : "此檔案";
+
+      openConfirmModal(
+        "刪除作業檔案確認",
+        `確定要刪除學生上傳的檔案 ${label} 嗎？刪除後無法復原。`,
+        async () => {
+          showLoading("正在刪除檔案...", "雲端資料同步中");
+          try {
+            const res = await callGasApi({
+              action: "deleteFile",
+              password: state.adminPassword,
+              folderId: state.currentFolder.id,
+              fileId
+            });
+            if (isAuthFailureResponse(res)) {
+              clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+              return;
+            }
+            if (!res || !res.success) {
+              throw new Error((res && (res.message || res.error)) || "刪除檔案失敗");
+            }
+            showToast("檔案已刪除", "success");
+            await loadFolderFiles(state.currentFolder.id, false);
+          } catch (err) {
+            showToast(err.message || "刪除檔案失敗", "error");
+          } finally {
+            hideLoading();
+          }
+        }
+      );
+    }
+
+    /**
+     * 教師：使用 JSZip 將資料夾內所有檔案整批打包下載為 [資料夾名稱].zip
+     */
+    async function handleBatchDownloadZip() {
+      if (!state.isAdmin || !state.currentFolder) return;
+      const files = state.currentFiles || [];
+      if (files.length === 0) {
+        showToast("此資料夾目前沒有可下載的檔案", "info");
+        return;
+      }
+
+      if (!isApiConfigured()) {
+        showToast("目前為預覽模式，請設定 GAS_API_URL 後使用打包下載功能", "warning");
+        return;
+      }
+
+      if (typeof JSZip === "undefined") {
+        showToast("JSZip 套件尚未載入完成，請確認網路連線後重試。", "error");
+        return;
+      }
+
+      const folderName = state.currentFolder.name || "班級作業";
+      const zipFileName = `${sanitizeFilename(folderName)}.zip`;
+      const zip = new JSZip();
+      const usedNames = new Set();
+      let successCount = 0;
+      const failedNames = [];
+
+      showLoading("正在準備整批打包下載...", `共 ${files.length} 個檔案`, true);
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const fileMeta = files[i];
+          const displayName = fileMeta.name || fileMeta.fileName || `檔案_${i + 1}`;
+          const pct = Math.round((i / files.length) * 85);
+          updateLoading(`正在抓回檔案 (${i + 1}/${files.length})...`, displayName, pct);
+
+          try {
+            const result = await fetchFileBlobForAdmin(fileMeta);
+            if (result.blob) {
+              const uniqueName = getUniqueZipName(result.fileName, usedNames);
+              zip.file(uniqueName, result.blob);
+              successCount++;
+            } else if (result.directUrl) {
+              // 嘗試以 fetch 抓回網址內容（若 Drive 允許 CORS）
+              const resp = await fetch(result.directUrl, { redirect: "follow" });
+              if (!resp.ok) throw new Error("無法抓回遠端檔案");
+              const blob = await resp.blob();
+              const uniqueName = getUniqueZipName(result.fileName, usedNames);
+              zip.file(uniqueName, blob);
+              successCount++;
+            } else {
+              throw new Error("未取得檔案資料");
+            }
+          } catch (singleErr) {
+            if (singleErr.code === "UNAUTHORIZED") {
+              throw singleErr;
+            }
+            console.warn(`打包略過失敗檔案：${displayName}`, singleErr);
+            failedNames.push(displayName);
+          }
+        }
+
+        if (successCount === 0) {
+          throw new Error("所有檔案皆無法抓回，請確認 GAS 是否已實作 downloadFile API 回傳 Base64。");
+        }
+
+        updateLoading("正在壓縮產生 ZIP 檔案...", `已加入 ${successCount} 個檔案，請勿關閉視窗`, 92);
+
+        const zipBlob = await zip.generateAsync({
+          type: "blob",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 }
+        });
+
+        updateLoading("壓縮完成！", zipFileName, 100);
+        triggerBlobDownload(zipBlob, zipFileName);
+
+        if (failedNames.length > 0) {
+          showToast(`已下載 ${zipFileName}（成功 ${successCount} 份，失敗 ${failedNames.length} 份）`, "warning", 5500);
+        } else {
+          showToast(`已成功打包並下載「${zipFileName}」（共 ${successCount} 份）`, "success", 4500);
+        }
+      } catch (err) {
+        if (err.code === "UNAUTHORIZED") {
+          clearAdminAuth(true, "密碼錯誤或驗證已失效，請重新登入");
+          return;
+        }
+        showToast(err.message || "打包下載失敗", "error", 5000);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /* =====================================================================
+     * 7. 事件監聽綁定與初始化
+     * ===================================================================== */
+
+    function bindEvents() {
+      // 導覽分頁切換
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById("brand-home-btn").addEventListener("click", () => switchTab("bulletin"));
+
+      // 關閉預覽橫幅
+      document.getElementById("dismiss-preview-banner").addEventListener("click", () => {
+        document.getElementById("preview-banner").classList.add("hidden");
+      });
+
+      // 教師登入 / 登出
+      document.getElementById("login-open-btn").addEventListener("click", () => {
+        document.getElementById("login-error-box").classList.add("hidden");
+        document.getElementById("admin-password-input").value = "";
+        openModal("login-modal");
+        setTimeout(() => document.getElementById("admin-password-input").focus(), 100);
+      });
+      document.getElementById("login-form").addEventListener("submit", handleAdminLoginSubmit);
+      document.getElementById("logout-btn").addEventListener("click", () => clearAdminAuth(true, "已登出教師管理模式"));
+
+      // 切換密碼顯示 / 隱藏
+      document.getElementById("toggle-password-visibility").addEventListener("click", () => {
+        const pwdInput = document.getElementById("admin-password-input");
+        const isPwd = pwdInput.type === "password";
+        pwdInput.type = isPwd ? "text" : "password";
+        document.getElementById("eye-icon-show").classList.toggle("hidden", isPwd);
+        document.getElementById("eye-icon-hide").classList.toggle("hidden", !isPwd);
+      });
+
+      // 通用 Modal 關閉按鈕與 ESC 鍵
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      });
+      ["login-modal", "edit-announcement-modal", "create-folder-modal", "confirm-modal"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          ["confirm-modal", "login-modal", "edit-announcement-modal", "create-folder-modal"].forEach(closeModal);
+        }
+      });
+
+      // 確認刪除 Modal 按鈕
+      document.getElementById("confirm-cancel-btn").addEventListener("click", () => {
+        state.confirmCallback = null;
+        closeModal("confirm-modal");
+      });
+      document.getElementById("confirm-ok-btn").addEventListener("click", async () => {
+        const cb = state.confirmCallback;
+        state.confirmCallback = null;
+        closeModal("confirm-modal");
+        if (typeof cb === "function") await cb();
+      });
+
+      // 模組 1：班級公佈欄事件
+      document.getElementById("refresh-bulletin-btn").addEventListener("click", () => loadAnnouncements(true));
+      document.getElementById("create-announcement-form").addEventListener("submit", handleCreateAnnouncement);
+      document.getElementById("clear-ann-form-btn").addEventListener("click", () => {
+        document.getElementById("new-ann-title").value = "";
+        document.getElementById("new-ann-content").value = "";
+      });
+      document.getElementById("edit-announcement-form").addEventListener("submit", handleUpdateAnnouncement);
+
+      // 公告時間軸按鈕事件委派
+      document.getElementById("announcements-timeline").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const { action, id } = btn.dataset;
+        if (action === "edit-ann") openEditAnnouncementModal(id);
+        if (action === "delete-ann") confirmDeleteAnnouncement(id);
+      });
+
+      // 模組 2：作業資料夾列表事件
+      document.getElementById("refresh-folders-btn").addEventListener("click", () => loadFolders(true));
+      document.getElementById("open-create-folder-btn").addEventListener("click", () => {
+        document.getElementById("new-folder-name").value = "";
+        document.getElementById("new-folder-desc").value = "";
+        openModal("create-folder-modal");
+        setTimeout(() => document.getElementById("new-folder-name").focus(), 100);
+      });
+      document.getElementById("create-folder-form").addEventListener("submit", handleCreateFolder);
+
+      // 資料夾網格點擊與鍵盤事件委派
+      const foldersGrid = document.getElementById("folders-grid");
+      foldersGrid.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("button[data-action='delete-folder']");
+        if (delBtn) {
+          e.stopPropagation();
+          confirmDeleteFolder(delBtn.dataset.id);
+          return;
+        }
+        const card = e.target.closest("[data-action='open-folder']");
+        if (card) openFolderDetail(card.dataset.id);
+      });
+      foldersGrid.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          const card = e.target.closest("[data-action='open-folder']");
+          if (card && e.target === card) {
+            e.preventDefault();
+            openFolderDetail(card.dataset.id);
+          }
+        }
+      });
+
+      // 模組 2：資料夾詳情頁事件
+      document.getElementById("back-to-folders-btn").addEventListener("click", backToFoldersList);
+      document.getElementById("refresh-files-btn").addEventListener("click", () => {
+        if (state.currentFolder) loadFolderFiles(state.currentFolder.id, true);
+      });
+      document.getElementById("batch-download-zip-btn").addEventListener("click", handleBatchDownloadZip);
+
+      // 檔案選擇器與拖曳區
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("file-input");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleSelectedFile(file);
+      });
+
+      // 防止拖曳到視窗其他區域意外開啟檔案
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => e.preventDefault());
+
+      ["dragenter", "dragover"].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add("border-morandi-primary", "bg-morandi-light/70", "scale-[1.01]");
+        });
+      });
+      ["dragleave", "drop"].forEach((evtName) => {
+        dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove("border-morandi-primary", "bg-morandi-light/70", "scale-[1.01]");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        const droppedFiles = e.dataTransfer && e.dataTransfer.files;
+        if (!droppedFiles || droppedFiles.length === 0) return;
+        if (droppedFiles.length > 1) {
+          showToast("目前每次僅支援上傳單一檔案，已為您選取第一個檔案。", "info");
+        }
+        handleSelectedFile(droppedFiles[0]);
+      });
+
+      // 確認上傳與重新選擇按鈕
+      document.getElementById("clear-selected-file-btn").addEventListener("click", () => resetUploadSelection(true));
+      document.getElementById("confirm-upload-btn").addEventListener("click", handleConfirmUpload);
+
+      // 已繳交清單按鈕事件委派（單一下載 / 刪除）
+      document.getElementById("files-list-container").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const { action, id } = btn.dataset;
+        if (action === "download-file") handleSingleDownload(id);
+        if (action === "delete-file") confirmDeleteFile(id);
+      });
+    }
+
+    /**
+     * 應用程式啟動進入點
+     */
+    async function initApp() {
+      bindEvents();
+      switchTab("bulletin");
+      updateAdminUI();
+
+      if (!isApiConfigured()) {
+        document.getElementById("preview-banner").classList.remove("hidden");
+        state.announcements = [...PREVIEW_MOCK_DATA.announcements];
+        state.folders = [...PREVIEW_MOCK_DATA.folders];
+        renderAnnouncements();
+        renderFolders();
+        return;
+      }
+
+      // 同時載入公告、資料夾並靜默驗證先前的 sessionStorage 密碼（若有）
+      showLoading("雲端資料同步中...", "正在載入班級公佈欄與作業資料夾");
+      try {
+        await Promise.all([
+          restoreSessionIfAny(),
+          loadAnnouncements(false),
+          loadFolders(false)
+        ]);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // DOM 就緒後啟動
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
