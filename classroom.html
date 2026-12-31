@@ -166,6 +166,30 @@
             <textarea id="new-ann-content" required rows="4" maxlength="5000" placeholder="請輸入公告詳細內容..."
               class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark placeholder:text-morandi-muted/70 text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary transition-all resize-y"></textarea>
           </div>
+          <!-- 公告附件區（最多 10 個、單檔上限 10 MB） -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5">
+              <label for="new-ann-file-input" class="block text-sm font-medium text-morandi-text">公告附件（選填｜單檔上限 10 MB，不限格式）</label>
+              <span id="new-ann-att-count" class="inline-flex items-center self-start sm:self-center px-2 py-0.5 rounded-md text-xs font-medium bg-morandi-surface text-morandi-text border border-morandi-border/60">已選 0 / 10 個</span>
+            </div>
+            <div id="new-ann-origin-tip" class="hidden mb-2.5 px-3 py-2 rounded-xl bg-morandi-ochreBg border border-morandi-ochreBorder text-morandi-ochre text-xs leading-relaxed">
+              提醒：目前並非透過 <code class="px-1 py-0.5 rounded bg-white/80 font-mono">https://</code> 網址開啟，直傳上傳可能會失敗；備援通道僅支援 <strong>4 MB 以下</strong>檔案，較大檔案建議部署至 https:// 網頁或改於公告內容貼上雲端超連結。
+            </div>
+            <div id="new-ann-att-error" class="hidden mb-2.5 p-3 rounded-xl bg-morandi-roseBg border border-morandi-roseBorder text-morandi-rose flex items-start gap-2.5 animate-shake" role="alert">
+              <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+              <div class="text-xs leading-relaxed">
+                <p id="new-ann-att-error-title" class="font-bold">附件無法加入</p>
+                <p id="new-ann-att-error-detail" class="mt-0.5 opacity-90"></p>
+              </div>
+            </div>
+            <div id="new-ann-dropzone" tabindex="0" role="button" aria-label="點擊或拖曳公告附件至此處"
+              class="border-2 border-dashed border-morandi-border hover:border-morandi-primary bg-morandi-bg/50 hover:bg-morandi-light/40 rounded-xl px-4 py-4 text-center cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-morandi-primary/25">
+              <input id="new-ann-file-input" type="file" multiple class="sr-only">
+              <p class="text-xs sm:text-sm font-medium text-morandi-dark">📎 拖曳附件至此處，或 <span class="text-morandi-primary underline underline-offset-2 font-semibold">點擊選擇檔案</span>（可多選）</p>
+              <p class="text-[11px] text-morandi-muted mt-1">最多 10 個附件、單檔 ≤ 10 MB；超過 10 MB 的檔案建議改於上方公告內容貼上雲端超連結分享</p>
+            </div>
+            <div id="new-ann-att-list" class="mt-2.5 space-y-2 hidden"></div>
+          </div>
           <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
             <button id="clear-ann-form-btn" type="button" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">清除重填</button>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">立即發布公告</button>
@@ -187,7 +211,7 @@
               <h2 class="text-xl sm:text-2xl font-bold text-morandi-dark tracking-tight">📁 作業上傳區</h2>
               <span id="folder-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-morandi-light text-morandi-primary border border-morandi-border">共 0 個資料夾</span>
             </div>
-            <p class="text-sm text-morandi-muted mt-1">請點選對應的作業資料夾進入瀏覽或繳交檔案（單檔上限 5 MB，不限格式）。</p>
+            <p class="text-sm text-morandi-muted mt-1">請點選對應的作業資料夾進入瀏覽或繳交檔案（單檔上限 5 MB，不限格式；同資料夾內同名檔案將自動覆蓋）。</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap self-start sm:self-center">
             <button id="refresh-folders-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-morandi-border text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-sm font-medium transition-all shadow-sm">
@@ -286,7 +310,7 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" /></svg>
             </div>
             <p class="text-sm sm:text-base font-semibold text-morandi-dark">將檔案拖曳至此處，或 <span class="text-morandi-primary underline underline-offset-4">點擊瀏覽檔案</span></p>
-            <p class="text-xs text-morandi-muted mt-1.5">支援文件、壓縮檔、程式碼、圖片等任意格式，檔案大小須 ≤ 5 MB</p>
+            <p class="text-xs text-morandi-muted mt-1.5">支援文件、壓縮檔、程式碼、圖片等任意格式，檔案大小須 ≤ 5 MB；同資料夾內同名檔案將自動覆蓋並更新時間</p>
           </div>
 
           <div id="selected-file-panel" class="hidden mt-4 p-4 rounded-xl bg-morandi-light/60 border border-morandi-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in">
@@ -301,6 +325,11 @@
               <button id="clear-selected-file-btn" type="button" class="px-3.5 py-2 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium transition-all">重新選擇</button>
               <button id="confirm-upload-btn" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-morandi-primary text-white hover:bg-morandi-hover text-sm font-semibold shadow-sm transition-all">確認上傳作業</button>
             </div>
+          </div>
+
+          <div id="selected-file-overwrite-warning" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-morandi-ochreBg border border-morandi-ochreBorder text-morandi-ochre text-xs sm:text-sm leading-relaxed flex items-start gap-2" role="status">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+            <span id="selected-file-overwrite-text">提醒：此資料夾已有同名檔案，上傳後將自動覆蓋原有檔案。</span>
           </div>
         </div>
 
@@ -322,7 +351,7 @@
   <footer class="mt-auto border-t border-morandi-border bg-white/70">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-morandi-muted">
       <span>班級公佈欄與作業繳交系統 · Google Apps Script 雲端整合版</span>
-      <span>單檔上傳上限 5 MB｜學生端已啟用防互相下載與隱藏資料夾保護</span>
+      <span>作業單檔上限 5 MB（同名覆蓋）｜公告附件上限 10 MB｜學生端已啟用防互相下載與隱藏資料夾保護</span>
     </div>
   </footer>
 
@@ -379,22 +408,46 @@
 
   <!-- 彈窗 2：編輯公告 -->
   <div id="edit-announcement-modal" class="hidden fixed inset-0 z-40 bg-morandi-dark/35 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="edit-ann-modal-title">
-    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-lg overflow-hidden animate-slide-up">
-      <div class="px-6 py-4 border-b border-morandi-border bg-morandi-bg/60 flex items-center justify-between">
+    <div class="bg-white rounded-2xl shadow-modal border border-morandi-border w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="px-6 py-4 border-b border-morandi-border bg-morandi-bg/60 flex items-center justify-between shrink-0">
         <h3 id="edit-ann-modal-title" class="text-base font-bold text-morandi-dark">編輯公告</h3>
         <button type="button" data-close-modal="edit-announcement-modal" class="p-1.5 rounded-lg text-morandi-muted hover:text-morandi-dark hover:bg-morandi-surface" aria-label="關閉視窗">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
-      <form id="edit-announcement-form" class="p-6 space-y-4">
+      <form id="edit-announcement-form" class="p-6 space-y-4 overflow-y-auto flex-1">
         <input id="edit-ann-id" type="hidden">
         <div>
           <label for="edit-ann-title" class="block text-sm font-medium text-morandi-text mb-1.5">公告標題 <span class="text-morandi-rose">*</span></label>
           <input id="edit-ann-title" type="text" required maxlength="120" class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary">
         </div>
         <div>
-          <label for="edit-ann-content" class="block text-sm font-medium text-morandi-text mb-1.5">公告內容 <span class="text-morandi-rose">*</span></label>
-          <textarea id="edit-ann-content" required rows="6" maxlength="5000" class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary resize-y"></textarea>
+          <label for="edit-ann-content" class="block text-sm font-medium text-morandi-text mb-1.5">公告內容（支援換行與網址連結） <span class="text-morandi-rose">*</span></label>
+          <textarea id="edit-ann-content" required rows="5" maxlength="5000" class="w-full px-4 py-2.5 rounded-xl bg-morandi-bg/60 border border-morandi-border text-morandi-dark text-sm focus:outline-none focus:ring-2 focus:ring-morandi-primary/25 focus:border-morandi-primary resize-y"></textarea>
+        </div>
+        <!-- 編輯公告附件管理 -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5">
+            <label for="edit-ann-file-input" class="block text-sm font-medium text-morandi-text">公告附件（單檔上限 10 MB，不限格式）</label>
+            <span id="edit-ann-att-count" class="inline-flex items-center self-start sm:self-center px-2 py-0.5 rounded-md text-xs font-medium bg-morandi-surface text-morandi-text border border-morandi-border/60">已選 0 / 10 個</span>
+          </div>
+          <div id="edit-ann-origin-tip" class="hidden mb-2.5 px-3 py-2 rounded-xl bg-morandi-ochreBg border border-morandi-ochreBorder text-morandi-ochre text-xs leading-relaxed">
+            提醒：目前並非透過 <code class="px-1 py-0.5 rounded bg-white/80 font-mono">https://</code> 網址開啟，直傳上傳可能會失敗；備援通道僅支援 <strong>4 MB 以下</strong>檔案，較大檔案建議部署至 https:// 網頁或改貼雲端超連結。
+          </div>
+          <div id="edit-ann-att-error" class="hidden mb-2.5 p-3 rounded-xl bg-morandi-roseBg border border-morandi-roseBorder text-morandi-rose flex items-start gap-2.5 animate-shake" role="alert">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+            <div class="text-xs leading-relaxed">
+              <p id="edit-ann-att-error-title" class="font-bold">附件無法加入</p>
+              <p id="edit-ann-att-error-detail" class="mt-0.5 opacity-90"></p>
+            </div>
+          </div>
+          <div id="edit-ann-dropzone" tabindex="0" role="button" aria-label="點擊或拖曳新附件至此處"
+            class="border-2 border-dashed border-morandi-border hover:border-morandi-primary bg-morandi-bg/50 hover:bg-morandi-light/40 rounded-xl px-4 py-3.5 text-center cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-morandi-primary/25">
+            <input id="edit-ann-file-input" type="file" multiple class="sr-only">
+            <p class="text-xs sm:text-sm font-medium text-morandi-dark">📎 拖曳新附件至此處，或 <span class="text-morandi-primary underline underline-offset-2 font-semibold">點擊新增檔案</span>（可多選）</p>
+            <p class="text-[11px] text-morandi-muted mt-1">最多 10 個附件、單檔 ≤ 10 MB；移除既有附件將於「儲存變更」後生效</p>
+          </div>
+          <div id="edit-ann-att-list" class="mt-2.5 space-y-2 hidden"></div>
         </div>
         <div class="flex items-center justify-end gap-2.5 pt-2">
           <button type="button" data-close-modal="edit-announcement-modal" class="px-4 py-2.5 rounded-xl border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface text-sm font-medium">取消</button>
@@ -492,6 +545,9 @@
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw-XMsf9j1KL4-fmzcyWq9BsWux1BLwe29VwljyV0Q1zya7Vv2RVcw68ho90raA3xrw/exec";
 
     const MAX_FILE_SIZE = 5 * 1024 * 1024;
+    const MAX_ANN_FILE_SIZE = 10 * 1024 * 1024;
+    const MAX_ANN_FALLBACK_SIZE = 4 * 1024 * 1024;
+    const MAX_ANN_ATTACHMENTS = 10;
     const SESSION_PWD_KEY = "class_portal_admin_pwd";
 
     const state = {
@@ -499,6 +555,9 @@
       adminPassword: "",
       isAdmin: false,
       announcements: [],
+      createAttachments: [], // [{ uid, kind: 'local'|'uploaded', file, name, size, mimeType, uploadedMeta }]
+      editAttachments: [],   // [{ uid, kind: 'existing'|'local'|'uploaded', file?, name, size, mimeType, meta?, uploadedMeta? }]
+      attUidCounter: 0,
       folders: [],          // 目前層級底下的資料夾（根目錄列表 或 目前資料夾的子資料夾）
       currentFolder: null,  // null 代表位於作業總區（根目錄）
       breadcrumbs: [{ id: "", name: "作業總區", isHidden: false }],
@@ -514,8 +573,28 @@
         {
           id: "mock-ann-1",
           title: "【期末專題提醒】繳交截止時間與檔名格式說明",
-          content: "各位同學好：\n本學期期末專題請於 2027/01/08（五）23:59 前上傳至「作業上傳區」。\n單檔上限 5 MB，參考網址：https://example.com/template",
-          date: "2026-12-30T06:20:00.000Z"
+          content: "各位同學好：\n本學期期末專題請於 2027/01/08（五）23:59 前上傳至「作業上傳區」。\n作業單檔上限 5 MB（同名檔案將自動覆蓋），參考網址：https://example.com/template",
+          date: "2026-12-30T06:20:00.000Z",
+          attachments: [
+            {
+              id: "mock-att-1",
+              name: "期末專題企劃書範本.docx",
+              size: 435200,
+              mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              viewUrl: "https://example.com/template-view",
+              downloadUrl: "https://example.com/template-download",
+              shareMode: "public"
+            },
+            {
+              id: "mock-att-2",
+              name: "專題評分規準與範例.pdf",
+              size: 2481200,
+              mimeType: "application/pdf",
+              viewUrl: "https://example.com/rubric-view",
+              downloadUrl: "https://example.com/rubric-download",
+              shareMode: "public"
+            }
+          ]
         }
       ],
       folders: [
@@ -663,6 +742,36 @@
       return Boolean(res && res.success === false && String(res.code || "").toUpperCase() === "FOLDER_HIDDEN");
     }
 
+    function isHttpOrigin() {
+      return /^https?:\/\/[^\/\s]+$/i.test(window.location.origin || "");
+    }
+
+    function isSafeHttpUrl(url) {
+      return /^https?:\/\//i.test(String(url || "").trim());
+    }
+
+    function normalizeNameKey(name) {
+      return String(name || "").trim().normalize("NFC").toLowerCase();
+    }
+
+    function nextAttUid() {
+      state.attUidCounter++;
+      return `att-${state.attUidCounter}`;
+    }
+
+    function getShareModeBadgeHtml(att) {
+      if (!state.isAdmin || !att) return "";
+      if (att.shareMode === "domain") {
+        const tip = escapeHtml(att.shareWarning || "網域內知道連結者可檢視，校外帳號可能無法下載。");
+        return `<span title="${tip}" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-morandi-ochreBg text-morandi-ochre border border-morandi-ochreBorder">網域內可檢視</span>`;
+      }
+      if (att.shareMode === "restricted") {
+        const tip = escapeHtml(att.shareWarning || "無法自動開啟分享權限，請手動至雲端硬碟「班級公告附件區」設定共用。");
+        return `<span title="${tip}" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-morandi-roseBg text-morandi-rose border border-morandi-roseBorder">需手動開權限</span>`;
+      }
+      return "";
+    }
+
     /* =====================================================================
      * 3. UI 互動回饋
      * ===================================================================== */
@@ -782,6 +891,9 @@
       const wasInHidden = Boolean(state.currentFolder && (state.currentFolder.effectivelyHidden || state.currentFolder.isHidden || state.currentFolder.inheritedHidden));
       state.isAdmin = false;
       state.adminPassword = "";
+      state.createAttachments = [];
+      closeEditAnnouncementModal(true);
+      resetAnnouncementFormAttachments(true);
       try { sessionStorage.removeItem(SESSION_PWD_KEY); } catch (e) {}
       updateAdminUI();
 
@@ -886,6 +998,373 @@
       }
     }
 
+    function getAnnAttachmentUi(mode) {
+      const prefix = mode === "edit" ? "edit-ann" : "new-ann";
+      return {
+        errBox: document.getElementById(`${prefix}-att-error`),
+        errTitle: document.getElementById(`${prefix}-att-error-title`),
+        errDetail: document.getElementById(`${prefix}-att-error-detail`),
+        fileInput: document.getElementById(`${prefix}-file-input`),
+        listEl: document.getElementById(`${prefix}-att-list`),
+        countEl: document.getElementById(`${prefix}-att-count`),
+        originTip: document.getElementById(`${prefix}-origin-tip`),
+        queueKey: mode === "edit" ? "editAttachments" : "createAttachments"
+      };
+    }
+
+    function showAnnAttachmentError(mode, title, detail) {
+      const ui = getAnnAttachmentUi(mode);
+      if (!ui.errBox) return;
+      ui.errTitle.textContent = title;
+      ui.errDetail.textContent = detail || "";
+      ui.errBox.classList.remove("hidden", "animate-shake");
+      void ui.errBox.offsetWidth;
+      ui.errBox.classList.add("animate-shake");
+    }
+
+    function hideAnnAttachmentError(mode) {
+      const ui = getAnnAttachmentUi(mode);
+      if (ui.errBox) ui.errBox.classList.add("hidden");
+    }
+
+    function updateAnnOriginTips() {
+      const showTip = !isHttpOrigin();
+      ["new-ann-origin-tip", "edit-ann-origin-tip"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", !showTip);
+      });
+    }
+
+    function renderAnnAttachmentList(mode) {
+      const ui = getAnnAttachmentUi(mode);
+      const queue = state[ui.queueKey] || [];
+      if (ui.countEl) {
+        ui.countEl.textContent = `已選 ${queue.length} / ${MAX_ANN_ATTACHMENTS} 個`;
+        ui.countEl.className = queue.length >= MAX_ANN_ATTACHMENTS
+          ? "inline-flex items-center self-start sm:self-center px-2 py-0.5 rounded-md text-xs font-semibold bg-morandi-ochreBg text-morandi-ochre border border-morandi-ochreBorder"
+          : "inline-flex items-center self-start sm:self-center px-2 py-0.5 rounded-md text-xs font-medium bg-morandi-surface text-morandi-text border border-morandi-border/60";
+      }
+      if (!ui.listEl) return;
+      if (queue.length === 0) {
+        ui.listEl.innerHTML = "";
+        ui.listEl.classList.add("hidden");
+        return;
+      }
+
+      const nonHttp = !isHttpOrigin();
+      ui.listEl.innerHTML = queue.map((item) => {
+        const name = item.name || "未命名附件";
+        const ext = escapeHtml(getFileExtension(name));
+        const sizeStr = formatFileSize(item.size);
+        const safeName = escapeHtml(name);
+        const viewUrl = item.meta && isSafeHttpUrl(item.meta.viewUrl) ? item.meta.viewUrl : (item.uploadedMeta && isSafeHttpUrl(item.uploadedMeta.viewUrl) ? item.uploadedMeta.viewUrl : "");
+
+        const nameHtml = viewUrl
+          ? `<a href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-medium text-morandi-primary hover:underline underline-offset-2 break-all">${safeName}</a>`
+          : `<p class="text-xs sm:text-sm font-medium text-morandi-dark break-all">${safeName}</p>`;
+
+        let statusBadge = "";
+        if (item.kind === "existing") {
+          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-morandi-surface text-morandi-text border border-morandi-border">既有附件</span>${getShareModeBadgeHtml(item.meta)}`;
+        } else if (item.kind === "uploaded") {
+          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-morandi-sageBg text-morandi-sage border border-morandi-sageBorder">已暫存雲端</span>${getShareModeBadgeHtml(item.uploadedMeta)}`;
+        } else {
+          const fallbackWarn = (nonHttp && Number(item.size) > MAX_ANN_FALLBACK_SIZE)
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-morandi-ochreBg text-morandi-ochre border border-morandi-ochreBorder">超過 4 MB 備援限制</span>`
+            : "";
+          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-morandi-light text-morandi-primary border border-morandi-border">待上傳</span>${fallbackWarn}`;
+        }
+
+        return `
+          <div class="flex items-start sm:items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-morandi-bg/70 border border-morandi-border">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-9 h-9 rounded-lg bg-white border border-morandi-border text-morandi-primary text-[10px] font-bold flex items-center justify-center shrink-0">${ext}</div>
+              <div class="min-w-0 flex-1">
+                ${nameHtml}
+                <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                  ${sizeStr ? `<span class="text-[11px] text-morandi-muted">${escapeHtml(sizeStr)}</span>` : ""}
+                  ${statusBadge}
+                </div>
+              </div>
+            </div>
+            <button type="button" data-action="remove-ann-att" data-mode="${mode}" data-uid="${escapeHtml(item.uid)}"
+              class="px-2.5 py-1 rounded-lg border border-morandi-roseBorder bg-morandi-roseBg text-morandi-rose hover:bg-morandi-rose hover:text-white text-xs font-medium shrink-0 transition-colors">
+              移除
+            </button>
+          </div>`;
+      }).join("");
+      ui.listEl.classList.remove("hidden");
+    }
+
+    function cleanupOrphanedAttachments(items) {
+      if (!Array.isArray(items) || !isApiConfigured() || !state.isAdmin || !state.adminPassword) return;
+      const pwd = state.adminPassword;
+      items.forEach((item) => {
+        if (item && item.kind === "uploaded" && item.uploadedMeta && item.uploadedMeta.id) {
+          callGasApi({
+            action: "deleteAnnouncementAttachment",
+            password: pwd,
+            fileId: item.uploadedMeta.id
+          }).catch(() => {});
+        }
+      });
+    }
+
+    function resetAnnouncementFormAttachments(skipCleanup = false) {
+      if (!skipCleanup) cleanupOrphanedAttachments(state.createAttachments);
+      state.createAttachments = [];
+      const input = document.getElementById("new-ann-file-input");
+      if (input) input.value = "";
+      hideAnnAttachmentError("create");
+      renderAnnAttachmentList("create");
+    }
+
+    function closeEditAnnouncementModal(skipCleanup = false) {
+      if (!skipCleanup) cleanupOrphanedAttachments(state.editAttachments);
+      state.editAttachments = [];
+      const input = document.getElementById("edit-ann-file-input");
+      if (input) input.value = "";
+      hideAnnAttachmentError("edit");
+      renderAnnAttachmentList("edit");
+      closeModal("edit-announcement-modal");
+    }
+
+    function handleAnnFilesSelected(mode, fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const ui = getAnnAttachmentUi(mode);
+      const queue = state[ui.queueKey];
+      const files = Array.from(fileList);
+      const rejected = [];
+      let skippedDup = 0;
+      let addedCount = 0;
+
+      hideAnnAttachmentError(mode);
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (!f) continue;
+
+        if (f.size <= 0) {
+          rejected.push(`「${f.name}」為空白檔案（0 B）`);
+          continue;
+        }
+        if (f.size > MAX_ANN_FILE_SIZE) {
+          rejected.push(`「${f.name}」（${formatFileSize(f.size)}）超過 10 MB 上限，請改於公告內容貼上超連結分享`);
+          continue;
+        }
+
+        const isDup = queue.some((item) =>
+          item.kind === "local" &&
+          item.file &&
+          item.file.name === f.name &&
+          item.file.size === f.size &&
+          item.file.lastModified === f.lastModified
+        );
+        if (isDup) {
+          skippedDup++;
+          continue;
+        }
+
+        if (queue.length >= MAX_ANN_ATTACHMENTS) {
+          rejected.push(`單則公告最多僅能附加 ${MAX_ANN_ATTACHMENTS} 個檔案，已略過「${f.name}」`);
+          continue;
+        }
+
+        queue.push({
+          uid: nextAttUid(),
+          kind: "local",
+          file: f,
+          name: f.name,
+          size: f.size,
+          mimeType: f.type || "application/octet-stream",
+          uploadedMeta: null
+        });
+        addedCount++;
+      }
+
+      if (ui.fileInput) ui.fileInput.value = "";
+      renderAnnAttachmentList(mode);
+
+      if (rejected.length > 0) {
+        showAnnAttachmentError(mode, "部分或全部附件無法加入", rejected.join("；"));
+        showToast(rejected[0], "error", 5000);
+      } else if (skippedDup > 0 && addedCount === 0) {
+        showToast("已略過重複選擇的附件檔案。", "info");
+      }
+    }
+
+    function handleRemoveAnnAttachment(mode, uid) {
+      const ui = getAnnAttachmentUi(mode);
+      const queue = state[ui.queueKey];
+      const idx = queue.findIndex((item) => item.uid === uid);
+      if (idx === -1) return;
+      const [removed] = queue.splice(idx, 1);
+      if (removed && removed.kind === "uploaded") {
+        cleanupOrphanedAttachments([removed]);
+      }
+      renderAnnAttachmentList(mode);
+    }
+
+    function putFileToResumableUrl(uploadUrl, file, mimeType, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", mimeType);
+
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable && evt.total > 0 && typeof onProgress === "function") {
+            const pct = Math.round((evt.loaded / evt.total) * 90);
+            onProgress(pct, `${formatFileSize(evt.loaded)} / ${formatFileSize(evt.total)}`);
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const parsed = JSON.parse(xhr.responseText || "{}");
+              if (parsed && parsed.id) return resolve(parsed);
+            } catch (e) {}
+            const parseErr = new Error("雲端回傳上傳結果格式異常");
+            parseErr.canFallback = true;
+            reject(parseErr);
+          } else {
+            const httpErr = new Error(`雲端直傳失敗（HTTP ${xhr.status}）`);
+            httpErr.canFallback = true;
+            reject(httpErr);
+          }
+        };
+
+        xhr.onerror = () => {
+          const netErr = new Error("直傳通道連線受阻（可能是 CORS 或網路限制）");
+          netErr.canFallback = true;
+          reject(netErr);
+        };
+
+        xhr.send(file);
+      });
+    }
+
+    async function uploadSingleAnnouncementAttachment(file, onProgress) {
+      if (!isApiConfigured()) {
+        throw new Error("目前為預覽模式，請設定 GAS_API_URL 後再上傳公告附件。");
+      }
+      if (!file || file.size <= 0) {
+        throw new Error("不允許上傳空白附件檔案");
+      }
+      if (file.size > MAX_ANN_FILE_SIZE) {
+        throw new Error(`附件「${file.name}」超過 10 MB 上限，請改於公告內容貼上超連結分享`);
+      }
+
+      const mimeType = file.type || "application/octet-stream";
+      let directError = null;
+
+      // 優先嘗試 Google Drive Resumable 直傳通道（支援上限 10 MB）
+      try {
+        const initRes = await callGasApi({
+          action: "initAnnouncementAttachmentUpload",
+          password: state.adminPassword,
+          fileName: file.name,
+          mimeType,
+          fileSize: file.size,
+          origin: isHttpOrigin() ? window.location.origin : ""
+        });
+        if (isAuthFailureResponse(initRes)) {
+          const authErr = new Error("UNAUTHORIZED");
+          authErr.code = "UNAUTHORIZED";
+          throw authErr;
+        }
+        if (!initRes || !initRes.success || !initRes.data || !initRes.data.uploadUrl) {
+          const initErr = new Error((initRes && initRes.message) || "建立雲端上傳通道失敗");
+          initErr.canFallback = true;
+          throw initErr;
+        }
+
+        const driveFile = await putFileToResumableUrl(initRes.data.uploadUrl, file, mimeType, onProgress);
+
+        if (typeof onProgress === "function") onProgress(95, `設定附件分享權限：${file.name}`);
+        const finRes = await callGasApi({
+          action: "finalizeAnnouncementAttachmentUpload",
+          password: state.adminPassword,
+          fileId: driveFile.id
+        });
+        if (isAuthFailureResponse(finRes)) {
+          const authErr = new Error("UNAUTHORIZED");
+          authErr.code = "UNAUTHORIZED";
+          throw authErr;
+        }
+        if (!finRes || !finRes.success || !finRes.data) {
+          throw new Error((finRes && finRes.message) || "完成附件上傳設定失敗");
+        }
+        if (typeof onProgress === "function") onProgress(100, file.name);
+        return finRes.data;
+      } catch (err) {
+        if (err && err.code === "UNAUTHORIZED") throw err;
+        if (!err || !err.canFallback) throw err;
+        directError = err;
+      }
+
+      // 備援通道：透過 GAS Base64 上傳（後端限制 ≤ 4 MB）
+      if (file.size <= MAX_ANN_FALLBACK_SIZE) {
+        if (typeof onProgress === "function") onProgress(45, `切換備援通道上傳：${file.name}`);
+        const base64Data = await readFileAsBase64(file);
+        const fbRes = await callGasApi({
+          action: "uploadAnnouncementAttachment",
+          password: state.adminPassword,
+          fileName: file.name,
+          mimeType,
+          base64Data
+        });
+        if (isAuthFailureResponse(fbRes)) {
+          const authErr = new Error("UNAUTHORIZED");
+          authErr.code = "UNAUTHORIZED";
+          throw authErr;
+        }
+        if (!fbRes || !fbRes.success || !fbRes.data) {
+          throw new Error((fbRes && fbRes.message) || "備援通道上傳附件失敗");
+        }
+        if (typeof onProgress === "function") onProgress(100, file.name);
+        return fbRes.data;
+      }
+
+      throw new Error(`無法直傳上傳「${file.name}」（${directError ? directError.message : "通道受阻"}），且檔案超過 4 MB 無法使用備援通道。請確認網頁係透過 https:// 網址開啟，或改於公告內容貼上雲端超連結。`);
+    }
+
+    async function uploadQueuedAnnouncementAttachments(mode) {
+      const ui = getAnnAttachmentUi(mode);
+      const queue = state[ui.queueKey] || [];
+      const pendingItems = queue.filter((item) => item.kind === "local" && item.file);
+      const shareWarnings = [];
+
+      for (let i = 0; i < pendingItems.length; i++) {
+        const item = pendingItems[i];
+        const basePercent = Math.round((i / pendingItems.length) * 100);
+        updateLoading(`正在上傳公告附件 (${i + 1}/${pendingItems.length})...`, item.name, basePercent);
+
+        const uploadedMeta = await uploadSingleAnnouncementAttachment(item.file, (pct, detail) => {
+          const totalPct = pct === null
+            ? basePercent
+            : Math.round(((i + pct / 100) / pendingItems.length) * 100);
+          updateLoading(`正在上傳公告附件 (${i + 1}/${pendingItems.length})...`, detail || item.name, totalPct);
+        });
+
+        item.kind = "uploaded";
+        item.uploadedMeta = uploadedMeta;
+        item.name = uploadedMeta.name || item.name;
+        item.size = uploadedMeta.size ?? item.size;
+        item.mimeType = uploadedMeta.mimeType || item.mimeType;
+        if (uploadedMeta.shareWarning) {
+          shareWarnings.push(`${item.name}：${uploadedMeta.shareWarning}`);
+        }
+        renderAnnAttachmentList(mode);
+      }
+
+      const finalAttachments = queue
+        .map((item) => (item.kind === "existing" ? item.meta : item.uploadedMeta))
+        .filter((meta) => meta && meta.id);
+
+      return { finalAttachments, shareWarnings };
+    }
+
     function renderAnnouncements(hasError = false) {
       const container = document.getElementById("announcements-timeline");
       const list = state.announcements || [];
@@ -905,11 +1384,59 @@
         const contentHtml = formatRichText(item.content || "");
         const timeStr = escapeHtml(formatDisplayTime(item.createdAt || item.date || item.timestamp));
         const isFirst = idx === 0;
+        const attachments = Array.isArray(item.attachments) ? item.attachments : [];
+
         const adminHtml = state.isAdmin ? `
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" data-action="edit-ann" data-id="${id}" class="px-2.5 py-1.5 rounded-lg border border-morandi-border bg-white text-morandi-primary hover:bg-morandi-light text-xs font-medium">編輯</button>
             <button type="button" data-action="delete-ann" data-id="${id}" class="px-2.5 py-1.5 rounded-lg border border-morandi-roseBorder bg-morandi-roseBg text-morandi-rose hover:bg-morandi-rose hover:text-white text-xs font-medium">刪除</button>
           </div>` : "";
+
+        let attachmentsHtml = "";
+        if (attachments.length > 0) {
+          const attRows = attachments.map((att) => {
+            const attName = escapeHtml(att.name || "未命名附件");
+            const ext = escapeHtml(getFileExtension(att.name));
+            const sizeStr = escapeHtml(formatFileSize(att.size));
+            const viewUrl = isSafeHttpUrl(att.viewUrl) ? escapeHtml(att.viewUrl) : "";
+            const downloadUrl = isSafeHttpUrl(att.downloadUrl) ? escapeHtml(att.downloadUrl) : "";
+            const shareBadge = getShareModeBadgeHtml(att);
+            const shareWarningNote = (state.isAdmin && att.shareWarning)
+              ? `<p class="text-[11px] text-morandi-ochre mt-1 leading-snug">${escapeHtml(att.shareWarning)}</p>`
+              : "";
+            const actions = `
+              <div class="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0">
+                ${viewUrl ? `<a href="${viewUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-morandi-border bg-white text-morandi-text hover:bg-morandi-surface hover:text-morandi-dark text-xs font-medium transition-colors">開啟</a>` : ""}
+                ${downloadUrl ? `<a href="${downloadUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-morandi-light border border-morandi-border text-morandi-primary hover:bg-morandi-primary hover:text-white text-xs font-semibold transition-colors">下載</a>` : ""}
+              </div>`;
+
+            return `
+              <div class="px-3.5 py-2.5 rounded-xl bg-morandi-bg/70 border border-morandi-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                  <div class="w-9 h-9 rounded-lg bg-white border border-morandi-border text-morandi-primary text-[10px] font-bold flex items-center justify-center shrink-0">${ext}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-medium text-morandi-dark break-all">${attName}</span>
+                      ${shareBadge}
+                    </div>
+                    ${sizeStr ? `<p class="text-xs text-morandi-muted mt-0.5">${sizeStr}</p>` : ""}
+                    ${shareWarningNote}
+                  </div>
+                </div>
+                ${actions}
+              </div>`;
+          }).join("");
+
+          attachmentsHtml = `
+            <div class="mt-4 pt-4 border-t border-morandi-surface">
+              <p class="text-xs font-semibold text-morandi-text mb-2.5 flex items-center gap-1.5">
+                <span aria-hidden="true">📎</span>
+                <span>附件（${attachments.length}）</span>
+              </p>
+              <div class="flex flex-col gap-2">${attRows}</div>
+            </div>`;
+        }
+
         return `
           <article class="relative pl-7 sm:pl-9 pb-6 last:pb-0">
             ${idx < list.length - 1 ? '<span class="absolute left-[9px] sm:left-[11px] top-6 bottom-0 w-px bg-morandi-border"></span>' : ''}
@@ -926,6 +1453,7 @@
                 ${adminHtml}
               </div>
               <div class="text-sm sm:text-[15px] text-morandi-text leading-relaxed whitespace-pre-line break-words">${contentHtml}</div>
+              ${attachmentsHtml}
             </div>
           </article>`;
       }).join("");
@@ -934,24 +1462,40 @@
 
     async function handleCreateAnnouncement(e) {
       e.preventDefault();
-      if (!state.isAdmin) return;
+      if (!state.isAdmin || state.loadingCount > 0) return;
       const titleEl = document.getElementById("new-ann-title");
       const contentEl = document.getElementById("new-ann-content");
       const title = titleEl.value.trim();
       const content = contentEl.value.trim();
       if (!title || !content) return showToast("請完整填寫標題與內容", "warning");
+      if (!isApiConfigured()) return showToast("目前為預覽模式，請設定 GAS_API_URL。", "warning");
 
-      showLoading("正在發布新公告...", "正在寫入 Google 試算表");
+      hideAnnAttachmentError("create");
+      const hasPending = state.createAttachments.some((item) => item.kind === "local");
+      showLoading(hasPending ? "正在上傳公告附件..." : "正在發布新公告...", hasPending ? "請勿關閉視窗" : "正在寫入 Google 試算表", hasPending);
       try {
-        const res = await callGasApi({ action: "createAnnouncement", password: state.adminPassword, title, content });
+        const { finalAttachments, shareWarnings } = await uploadQueuedAnnouncementAttachments("create");
+        updateLoading("正在發布新公告...", "正在寫入 Google 試算表", 100);
+        const res = await callGasApi({
+          action: "createAnnouncement",
+          password: state.adminPassword,
+          title,
+          content,
+          attachments: finalAttachments
+        });
         if (isAuthFailureResponse(res)) return clearAdminAuth(true, "驗證已失效，請重新登入");
         if (!res || !res.success) throw new Error((res && res.message) || "發布公告失敗");
         titleEl.value = "";
         contentEl.value = "";
+        resetAnnouncementFormAttachments(true);
         showToast("公告已成功發布！", "success");
+        if (shareWarnings.length > 0) {
+          showToast(`分享權限提醒：${shareWarnings[0]}`, "warning", 7500);
+        }
         await loadAnnouncements(false);
       } catch (err) {
-        showToast(err.message || "發布公告失敗", "error");
+        if (err && err.code === "UNAUTHORIZED") return clearAdminAuth(true, "驗證已失效，請重新登入");
+        showToast(err.message || "發布公告失敗", "error", 5500);
       } finally {
         hideLoading();
       }
@@ -963,30 +1507,62 @@
       document.getElementById("edit-ann-id").value = target.id;
       document.getElementById("edit-ann-title").value = target.title || "";
       document.getElementById("edit-ann-content").value = target.content || "";
+      hideAnnAttachmentError("edit");
+      const existingList = Array.isArray(target.attachments) ? target.attachments : [];
+      state.editAttachments = existingList.map((att) => ({
+        uid: nextAttUid(),
+        kind: "existing",
+        name: att.name || "未命名附件",
+        size: att.size,
+        mimeType: att.mimeType || "application/octet-stream",
+        meta: { ...att }
+      }));
+      const editInput = document.getElementById("edit-ann-file-input");
+      if (editInput) editInput.value = "";
+      renderAnnAttachmentList("edit");
       openModal("edit-announcement-modal");
     }
 
     async function handleUpdateAnnouncement(e) {
       e.preventDefault();
-      if (!state.isAdmin) return;
+      if (!state.isAdmin || state.loadingCount > 0) return;
       const id = document.getElementById("edit-ann-id").value;
       const title = document.getElementById("edit-ann-title").value.trim();
       const content = document.getElementById("edit-ann-content").value.trim();
       if (!title || !content) return showToast("標題與內容不可為空", "warning");
+      if (!isApiConfigured()) return showToast("目前為預覽模式，請設定 GAS_API_URL。", "warning");
 
-      showLoading("正在更新公告內容...");
+      hideAnnAttachmentError("edit");
+      const hasPending = state.editAttachments.some((item) => item.kind === "local");
+      showLoading(hasPending ? "正在上傳新附件..." : "正在更新公告內容...", hasPending ? "請勿關閉視窗" : "正在寫入 Google 試算表", hasPending);
       try {
-        const res = await callGasApi({ action: "updateAnnouncement", password: state.adminPassword, id, title, content });
+        const { finalAttachments, shareWarnings } = await uploadQueuedAnnouncementAttachments("edit");
+        updateLoading("正在更新公告內容...", "正在寫入 Google 試算表", 100);
+        const res = await callGasApi({
+          action: "updateAnnouncement",
+          password: state.adminPassword,
+          id,
+          title,
+          content,
+          attachments: finalAttachments
+        });
         if (isAuthFailureResponse(res)) {
-          closeModal("edit-announcement-modal");
+          closeEditAnnouncementModal(true);
           return clearAdminAuth(true, "驗證已失效，請重新登入");
         }
         if (!res || !res.success) throw new Error((res && res.message) || "更新失敗");
-        closeModal("edit-announcement-modal");
+        closeEditAnnouncementModal(true);
         showToast("公告已更新！", "success");
+        if (shareWarnings.length > 0) {
+          showToast(`分享權限提醒：${shareWarnings[0]}`, "warning", 7500);
+        }
         await loadAnnouncements(false);
       } catch (err) {
-        showToast(err.message || "更新失敗", "error");
+        if (err && err.code === "UNAUTHORIZED") {
+          closeEditAnnouncementModal(true);
+          return clearAdminAuth(true, "驗證已失效，請重新登入");
+        }
+        showToast(err.message || "更新失敗", "error", 5500);
       } finally {
         hideLoading();
       }
@@ -994,7 +1570,9 @@
 
     function confirmDeleteAnnouncement(id) {
       const target = state.announcements.find((item) => String(item.id) === String(id));
-      openConfirmModal("刪除公告確認", `確定要永久刪除公告「${target ? target.title : "此公告"}」嗎？`, async () => {
+      const attCount = target && Array.isArray(target.attachments) ? target.attachments.length : 0;
+      const attNote = attCount > 0 ? `其附加的 ${attCount} 個附件（若未被其他公告引用）也會一併移至垃圾桶。` : "此操作無法復原。";
+      openConfirmModal("刪除公告確認", `確定要永久刪除公告「${target ? target.title : "此公告"}」嗎？${attNote}`, async () => {
         showLoading("正在刪除公告...");
         try {
           const res = await callGasApi({ action: "deleteAnnouncement", password: state.adminPassword, id });
@@ -1436,12 +2014,24 @@
       state.selectedFile = null;
       document.getElementById("file-input").value = "";
       document.getElementById("selected-file-panel").classList.add("hidden");
+      const warnEl = document.getElementById("selected-file-overwrite-warning");
+      if (warnEl) warnEl.classList.add("hidden");
+      const confirmBtn = document.getElementById("confirm-upload-btn");
+      if (confirmBtn) confirmBtn.textContent = "確認上傳作業";
       if (clearError) document.getElementById("upload-size-error").classList.add("hidden");
     }
 
     function handleSelectedFile(file) {
       if (!file) return;
       const errBox = document.getElementById("upload-size-error");
+      if (file.size <= 0) {
+        resetUploadSelection(false);
+        document.getElementById("upload-size-error-detail").textContent = `您選擇的「${file.name}」為空白檔案（0 B），請選擇有效檔案後重試。`;
+        errBox.classList.remove("hidden", "animate-shake");
+        void errBox.offsetWidth;
+        errBox.classList.add("animate-shake");
+        return showToast("不允許上傳空白檔案！", "error", 4000);
+      }
       if (file.size > MAX_FILE_SIZE) {
         resetUploadSelection(false);
         document.getElementById("upload-size-error-detail").textContent = `您選擇的「${file.name}」大小為 ${formatFileSize(file.size)}，請壓縮或更換小於 5 MB 的檔案後重試。`;
@@ -1457,11 +2047,26 @@
       document.getElementById("selected-file-name").textContent = file.name;
       document.getElementById("selected-file-size").textContent = `${formatFileSize(file.size)} · 符合上傳限制（≤ 5 MB）`;
       document.getElementById("selected-file-panel").classList.remove("hidden");
+
+      const targetKey = normalizeNameKey(file.name);
+      const existingMatch = (state.currentFiles || []).find((f) => normalizeNameKey(f.name || f.fileName) === targetKey);
+      const warnEl = document.getElementById("selected-file-overwrite-warning");
+      const warnText = document.getElementById("selected-file-overwrite-text");
+      const confirmBtn = document.getElementById("confirm-upload-btn");
+      if (existingMatch) {
+        warnText.textContent = `提醒：此資料夾內已有同名檔案「${existingMatch.name || existingMatch.fileName}」，確認上傳後將自動覆蓋原有檔案並更新上傳時間。`;
+        warnEl.classList.remove("hidden");
+        confirmBtn.textContent = "確認覆蓋並上傳";
+      } else {
+        warnEl.classList.add("hidden");
+        confirmBtn.textContent = "確認上傳作業";
+      }
     }
 
     async function handleConfirmUpload() {
       const file = state.selectedFile;
       if (!file || !state.currentFolder) return showToast("請先選擇要上傳的檔案", "warning");
+      if (file.size <= 0) return showToast("不允許上傳空白檔案！", "error");
       if (file.size > MAX_FILE_SIZE) return showToast("檔案超過 5MB 上限，無法上傳！", "error");
       if (!isApiConfigured()) return showToast("目前為預覽模式，請設定 GAS_API_URL。", "warning");
 
@@ -1486,7 +2091,8 @@
         }
         if (!res || !res.success) throw new Error((res && res.message) || "檔案上傳失敗");
         resetUploadSelection(true);
-        showToast(res.message || `作業「${file.name}」已上傳成功！`, "success", 4000);
+        const isReplaced = Boolean(res.replaced || (res.data && res.data.replaced));
+        showToast(res.message || `作業「${file.name}」已上傳成功！`, "success", isReplaced ? 5000 : 4000);
         await loadFolderView(state.currentFolder.id, false);
       } catch (err) {
         showToast(err.message || "上傳過程中發生錯誤", "error", 4500);
@@ -1705,12 +2311,21 @@
       });
 
       // Modal 關閉
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => btn.addEventListener("click", () => closeModal(btn.dataset.closeModal)));
+      const closeModalSmart = (id) => {
+        if (id === "edit-announcement-modal") closeEditAnnouncementModal(false);
+        else closeModal(id);
+      };
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => btn.addEventListener("click", () => closeModalSmart(btn.dataset.closeModal)));
       ["login-modal", "edit-announcement-modal", "create-folder-modal", "zip-choice-modal", "confirm-modal"].forEach((id) => {
-        document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModal(id); });
+        document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModalSmart(id); });
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") ["confirm-modal", "zip-choice-modal", "login-modal", "edit-announcement-modal", "create-folder-modal"].forEach(closeModal);
+        if (e.key === "Escape") {
+          ["confirm-modal", "zip-choice-modal", "login-modal", "create-folder-modal"].forEach(closeModal);
+          if (!document.getElementById("edit-announcement-modal").classList.contains("hidden")) {
+            closeEditAnnouncementModal(false);
+          }
+        }
       });
 
       // 確認刪除彈窗
@@ -1728,8 +2343,43 @@
       document.getElementById("clear-ann-form-btn").addEventListener("click", () => {
         document.getElementById("new-ann-title").value = "";
         document.getElementById("new-ann-content").value = "";
+        resetAnnouncementFormAttachments(false);
       });
       document.getElementById("edit-announcement-form").addEventListener("submit", handleUpdateAnnouncement);
+
+      // 公告附件拖曳與選檔（發布 + 編輯共用綁定）
+      const bindAnnAttachmentZone = (mode) => {
+        const prefix = mode === "edit" ? "edit-ann" : "new-ann";
+        const dropzone = document.getElementById(`${prefix}-dropzone`);
+        const fileInput = document.getElementById(`${prefix}-file-input`);
+        const listEl = document.getElementById(`${prefix}-att-list`);
+
+        dropzone.addEventListener("click", () => fileInput.click());
+        dropzone.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+        });
+        fileInput.addEventListener("change", (e) => {
+          if (e.target.files && e.target.files.length > 0) handleAnnFilesSelected(mode, e.target.files);
+        });
+        ["dragenter", "dragover"].forEach((evt) => dropzone.addEventListener(evt, (e) => {
+          e.preventDefault(); e.stopPropagation();
+          dropzone.classList.add("border-morandi-primary", "bg-morandi-light/70");
+        }));
+        ["dragleave", "drop"].forEach((evt) => dropzone.addEventListener(evt, (e) => {
+          e.preventDefault(); e.stopPropagation();
+          dropzone.classList.remove("border-morandi-primary", "bg-morandi-light/70");
+        }));
+        dropzone.addEventListener("drop", (e) => {
+          const dropped = e.dataTransfer && e.dataTransfer.files;
+          if (dropped && dropped.length > 0) handleAnnFilesSelected(mode, dropped);
+        });
+        listEl.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-action='remove-ann-att']");
+          if (btn) handleRemoveAnnAttachment(btn.dataset.mode, btn.dataset.uid);
+        });
+      };
+      bindAnnAttachmentZone("create");
+      bindAnnAttachmentZone("edit");
       document.getElementById("announcements-timeline").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
@@ -1799,6 +2449,8 @@
 
     async function initApp() {
       bindEvents();
+      updateAnnOriginTips();
+      renderAnnAttachmentList("create");
       switchTab("bulletin");
       updateAdminUI();
 
